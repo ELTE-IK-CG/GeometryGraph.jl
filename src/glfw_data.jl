@@ -95,6 +95,8 @@ mutable struct Inputs
     keys_held::Dict{GLFW.Key, Event}
     keys_released::Dict{GLFW.Key, Event}
 
+    modifiers_held::UInt8
+
     mouse_pressed::Dict{GLFW.MouseButton, Event}
     mouse_held::Dict{GLFW.MouseButton, Event}
     mouse_released::Dict{GLFW.MouseButton, Event}
@@ -134,6 +136,7 @@ mutable struct Inputs
             Dict{GLFW.Key, Event}(),
             Dict{GLFW.Key, Event}(),
             Dict{GLFW.Key, Event}(),
+            KEY_MOD_NONE,
             Dict{GLFW.MouseButton, Event}(),
             Dict{GLFW.MouseButton, Event}(),
             Dict{GLFW.MouseButton, Event}(),
@@ -621,11 +624,13 @@ function _key_callback(window::GLFW.Window, key::GLFW.Key, scancode::Cint, actio
     if event.type == KEY_UP
         delete!(inputs.keys_held, key)
         inputs.keys_released[key] = event
+        inputs.modifiers_held &= ~event.key_mod
     else
         if !haskey(inputs.keys_held, key)
             inputs.keys_pressed[key] = event
         end
         inputs.keys_held[key] = event
+        inputs.modifiers_held |= event.key_mod
     end
 
     if inputs.pause_key_callbacks
@@ -635,10 +640,10 @@ function _key_callback(window::GLFW.Window, key::GLFW.Key, scancode::Cint, actio
     _input_call(inputs,event)
 end
 
-function _mouse_move_callback(w::GLFWData, window::GLFW.Window, xpos::Cdouble, ypos::Cdouble, inputs::Inputs)::Nothing
+function _mouse_move_callback(w::GLFWData, window::GLFW.Window, xpos::Cdouble, ypos::Cdouble, inputs::Inputs, passthrough::Bool=false)::Nothing
     io_ptr = CImGui.GetIO()
     io = unsafe_load(io_ptr)
-    if io.WantCaptureMouse return nothing end
+    if io.WantCaptureMouse && !passthrough return nothing end
     ypos = Cdouble(w.height) - ypos
     event::Event = Event(
         MOUSE_MOVE,
@@ -648,16 +653,17 @@ function _mouse_move_callback(w::GLFWData, window::GLFW.Window, xpos::Cdouble, y
         xpos - inputs.last_x,ypos - inputs.last_y,
         Cint(0),Cint(0)
     )
+    println("mouse height on screen: $ypos")
     inputs.last_x = xpos
     inputs.last_y = ypos
 
     _input_call(inputs,event)
 end
 
-function _mouse_button_callback(window::GLFW.Window, button::GLFW.MouseButton, action::GLFW.Action, mods::Cint, inputs::Inputs)::Nothing
+function _mouse_button_callback(window::GLFW.Window, button::GLFW.MouseButton, action::GLFW.Action, mods::Cint, inputs::Inputs, passthrough::Bool=false)::Nothing
     io_ptr = CImGui.GetIO()
     io = unsafe_load(io_ptr)
-    if io.WantCaptureMouse return nothing end
+    if io.WantCaptureMouse && !passthrough return nothing end
     type = action == GLFW.PRESS ? MOUSE_BUTTON_DOWN : MOUSE_BUTTON_UP
 
     event::Event = Event(
@@ -687,10 +693,10 @@ function _mouse_button_callback(window::GLFW.Window, button::GLFW.MouseButton, a
     _input_call(inputs,event)
 end
 
-function _scroll_callback(window::GLFW.Window, xoffset::Cdouble, yoffset::Cdouble, inputs::Inputs)::Nothing
+function _scroll_callback(window::GLFW.Window, xoffset::Cdouble, yoffset::Cdouble, inputs::Inputs, passthrough::Bool = false)::Nothing
     io_ptr = CImGui.GetIO()
     io = unsafe_load(io_ptr)
-    if io.WantCaptureMouse return nothing end
+    if io.WantCaptureMouse && !passthrough return nothing end
     event::Event = Event(
         MOUSE_WHEEL,
         0x00,

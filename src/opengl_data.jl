@@ -481,18 +481,12 @@ function update!(self::OpenGLData,cam::Camera,scene_change::Bool,hovered::UInt32
 end
 
 function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_gizmo::Bool = false, size::Union{Nothing, Vec2T{Int32}} = nothing)::Tuple{Vector{Vec3F}, Int32, Int32}
-    
-    
     if size === nothing
         size = Vec2T{Int32}(self._width, self._height)
     end
 
     @assert size.x <= self._width && size.y <= self._height "Captured area does not fit screen"
 
-    # old_aspect = cam.aspect
-    # cam.aspect = Float32(size.x)/Float32(size.y)
-    # calculate_projection_matrix!(cam)
-    # _ubo_update!(self,cam,hovered)
     render_scene!(self,cam, include_gizmo)
     blit_scene!(self,cam,hovered)
 
@@ -500,9 +494,6 @@ function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_
     glReadnPixels(self._width - size.x, self._height - size.y, size.x, size.y, GL_RGB, GL_FLOAT, sizeof(pixel_buf), pixel_buf)
     glFinish()
 
-    # cam.aspect = old_aspect
-    # calculate_projection_matrix!(cam)
-    # _ubo_update!(self,cam,hovered)
     render_scene!(self, cam)
     blit_scene!(self, cam, hovered)
 
