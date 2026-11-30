@@ -7,10 +7,8 @@ mutable struct MainWindow <: WindowDNA
     last_mouse_pos::CImGui.ImVec2
     mouse_left::Bool
     mouse_right::Bool
-    event_handlers::Dict{Tuple{Cint, UInt8}, Vector{Tuple{UInt8, Function}}} # button, type -> mod, callback
-    function MainWindow(app::AppDNA)
-        self = new(Window(),Vec2F(0,0), false, nothing, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, Dict())
-        register_callbacks!(self, app._manipulator)
+    function MainWindow()
+        self = new(Window(),Vec2F(0,0), false, nothing, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false)
         return self
     end
 end
@@ -46,10 +44,11 @@ function render(self::MainWindow, app::AppDNA)
         self.last_open = false
         destroy!(self.tex)
         self.tex = nothing
+        app._inputs.subvp_capture = false
     end
 end
 
-function send_callbacks(m::MainWindow, type::UInt8, button::Cint = Cint(0), mod::UInt8 = 0x0)
+function send_callbacks(inputs::Inputs,m::MainWindow, type::UInt8, button::Cint = Cint(0), mod::UInt8 = 0x0)
     event::Event = Event(
         type,
         mod,
@@ -60,16 +59,11 @@ function send_callbacks(m::MainWindow, type::UInt8, button::Cint = Cint(0), mod:
         m.mouse_pos.y - m.last_mouse_pos.y,
         0,0
     )
-    for (d, f) in get!(m.event_handlers, (button, type), [])
-        if d & mod == d
-            if f(event)
-                break
-            end
-        end
-    end
+
+    _input_call(inputs, event)
 end
 
-function send_callbacks(m::MainWindow, type::UInt8, scroll_x::Cdouble, scroll_y::Cdouble)
+function send_callbacks(inputs::Inputs,m::MainWindow, type::UInt8, scroll_x::Cdouble, scroll_y::Cdouble)
     event::Event = Event(
         type,
         0x0,
@@ -80,10 +74,7 @@ function send_callbacks(m::MainWindow, type::UInt8, scroll_x::Cdouble, scroll_y:
         scroll_y,
         0,0
     )
-
-    for (d, f) in get!(m.event_handlers, (0, type), [])
-        f(event)
-    end
+    _input_call(inputs, event)
 end
 
 function renderContent(self::MainWindow, app::AppDNA)
@@ -101,37 +92,46 @@ function renderContent(self::MainWindow, app::AppDNA)
 
     CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
     clicked::Bool = CImGui.ImageButton("screen",CImGui.ImTextureRef(UInt64(self.tex._id)), (rect.x, rect.y), CImGui.ImVec2(0,1), CImGui.ImVec2(1,0))
+    CImGui.PopStyleVar()
 
     abs_mouse = CImGui.GetMousePos()
     abs_window = CImGui.GetItemRectMin()
     rel_mouse = CImGui.ImVec2(abs_mouse.x - abs_window.x, abs_mouse.y - abs_window.y)
     hovered = CImGui.IsItemHovered()
     
-    
     if hovered || self.mouse_left || self.mouse_right
-        if self.mouse_pos != rel_mouse
-            screen_mouse = Vec2D(rel_mouse.x + app._opengl._width - rect.x, rel_mouse.y)
+        app._inputs.subvp_capture = true
+        screen_mouse = Vec2D(rel_mouse.x + app._glfw.width - rect.x, app._glfw.height - rel_mouse.y)
+
+        if self.mouse_pos != screen_mouse
             self.last_mouse_pos = CImGui.ImVec2(self.mouse_pos.x,self.mouse_pos.y)
-            self.mouse_pos = rel_mouse
-            _mouse_move_callback(app._glfw, app._glfw._window, screen_mouse.x, screen_mouse.y, app._inputs, true)
+            app._inputs.last_x = self.last_mouse_pos.x
+            app._inputs.last_y = self.last_mouse_pos.y
+            self.mouse_pos = CImGui.ImVec2(screen_mouse.x, screen_mouse.y)
+            send_callbacks(app._inputs,self, MOUSE_MOVE)
         end
+
         if haskey(app._inputs.mouse_pressed, GLFW.MOUSE_BUTTON_LEFT)
-            send_callbacks(self, MOUSE_BUTTON_DOWN, Cint(GLFW.MOUSE_BUTTON_LEFT), app._inputs.modifiers_held)
+            send_callbacks(app._inputs,self, MOUSE_BUTTON_DOWN, Cint(GLFW.MOUSE_BUTTON_LEFT), app._inputs.modifiers_held)
+           
             self.mouse_left = true
         elseif haskey(app._inputs.mouse_released, GLFW.MOUSE_BUTTON_LEFT)
-            send_callbacks(self, MOUSE_BUTTON_UP, Cint(GLFW.MOUSE_BUTTON_LEFT), app._inputs.modifiers_held)
+            send_callbacks(app._inputs,self, MOUSE_BUTTON_UP, Cint(GLFW.MOUSE_BUTTON_LEFT), app._inputs.modifiers_held)
             self.mouse_left = false
         end
+
         if haskey(app._inputs.mouse_pressed, GLFW.MOUSE_BUTTON_RIGHT)
-            send_callbacks(self, MOUSE_BUTTON_DOWN, Cint(GLFW.MOUSE_BUTTON_RIGHT), app._inputs.modifiers_held)
+            send_callbacks(app._inputs,self, MOUSE_BUTTON_DOWN, Cint(GLFW.MOUSE_BUTTON_RIGHT), app._inputs.modifiers_held)
             self.mouse_right = true
         elseif haskey(app._inputs.mouse_released, GLFW.MOUSE_BUTTON_RIGHT)
-            send_callbacks(self, MOUSE_BUTTON_UP, Cint(GLFW.MOUSE_BUTTON_RIGHT), app._inputs.modifiers_held)
+            send_callbacks(app._inputs,self, MOUSE_BUTTON_UP, Cint(GLFW.MOUSE_BUTTON_RIGHT), app._inputs.modifiers_held)
             self.mouse_right = false
         end
+
         if app._inputs.last_scroll != Vec2D(0,0)
-            send_callbacks(self, MOUSE_WHEEL, Cdouble(app._inputs.last_scroll.x), Cdouble(app._inputs.last_scroll.y))
+            send_callbacks(app._inputs,self, MOUSE_WHEEL, Cdouble(app._inputs.last_scroll.x), Cdouble(app._inputs.last_scroll.y))
         end
+    else
+        app._inputs.subvp_capture = false
     end
-    CImGui.PopStyleVar()
 end

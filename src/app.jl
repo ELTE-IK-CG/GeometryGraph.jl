@@ -115,38 +115,38 @@ function mouse_move!(self::App, event::Event)
     return false
 end
 
-function setup_callbacks(self::App)::Nothing
-    register_callback!(event -> resize!(self, event), self._inputs, FRAME_RESIZE)
-    register_callback!(event -> window_resize!(self, event), self._inputs, WINDOW_RESIZE)
-    register_callback!(event -> mouse_move!(self, event), self._inputs, MOUSE_MOVE)
+function setup_callbacks(self::App, inputs)::Nothing
+    register_callback!(event -> resize!(self, event), inputs, FRAME_RESIZE)
+    register_callback!(event -> window_resize!(self, event), inputs, WINDOW_RESIZE)
+    register_callback!(event -> mouse_move!(self, event), inputs, MOUSE_MOVE)
     
-    register_callback!(event -> on_gizmo_left_click!(self), self._inputs, MOUSE_BUTTON_DOWN, Cint(GLFW.MOUSE_BUTTON_LEFT))
-    register_callback!(event -> on_gizmo_right_click!(self), self._inputs, MOUSE_BUTTON_DOWN, Cint(GLFW.MOUSE_BUTTON_RIGHT))
-    register_callback!(event -> on_gizmo_left_release!(self), self._inputs, MOUSE_BUTTON_UP,   Cint(GLFW.MOUSE_BUTTON_LEFT))
+    register_callback!(event -> on_gizmo_left_click!(self), inputs, MOUSE_BUTTON_DOWN, Cint(GLFW.MOUSE_BUTTON_LEFT))
+    register_callback!(event -> on_gizmo_right_click!(self), inputs, MOUSE_BUTTON_DOWN, Cint(GLFW.MOUSE_BUTTON_RIGHT))
+    register_callback!(event -> on_gizmo_left_release!(self), inputs, MOUSE_BUTTON_UP,   Cint(GLFW.MOUSE_BUTTON_LEFT))
     register_callback!(event -> begin
         drag = on_gizmo_drag!(self, event)
         resize!(self._imgui._coordinatesWidget, Int(self._glfw.width), Int(self._glfw.height))
         return drag
-    end, self._inputs, MOUSE_MOVE)
+    end, inputs, MOUSE_MOVE)
 
     # --- KEYBOARD DOWN EVENTS ---
-    register_callback_for_action((ac, ev) ->  (recompile_shaders(self._opengl._pipeline_loader); false), self._inputs, KEY_DOWN, ACTION_RECOMP_SHADERS)
+    register_callback_for_action((ac, ev) ->  (recompile_shaders(self._opengl._pipeline_loader); false), inputs, KEY_DOWN, ACTION_RECOMP_SHADERS)
     register_callback_for_action((ac, ev) -> begin
         drag = on_gizmo_drag_axis_start!(self, AXIS_X)
         resize!(self._imgui._coordinatesWidget, Int(self._glfw.width), Int(self._glfw.height))
         return drag
-    end, self._inputs, KEY_DOWN, ACTION_DRAG_GIZMO_AXIS_X)
+    end, inputs, KEY_DOWN, ACTION_DRAG_GIZMO_AXIS_X)
     register_callback_for_action((ac, ev) -> begin
         drag = on_gizmo_drag_axis_start!(self, AXIS_Y)
         resize!(self._imgui._coordinatesWidget, Int(self._glfw.width), Int(self._glfw.height))
         return drag
-    end, self._inputs, KEY_DOWN, ACTION_DRAG_GIZMO_AXIS_Y)
+    end, inputs, KEY_DOWN, ACTION_DRAG_GIZMO_AXIS_Y)
     register_callback_for_action((ac, ev) -> begin
         drag = on_gizmo_drag_axis_start!(self, AXIS_Z)
         resize!(self._imgui._coordinatesWidget, Int(self._glfw.width), Int(self._glfw.height))
         return drag
-    end, self._inputs, KEY_DOWN, ACTION_DRAG_GIZMO_AXIS_Z)
-    register_callback_for_action(self._inputs, KEY_DOWN, ACTION_TAKE_SCREENSHOT) do ac, ev
+    end, inputs, KEY_DOWN, ACTION_DRAG_GIZMO_AXIS_Z)
+    register_callback_for_action(inputs, KEY_DOWN, ACTION_TAKE_SCREENSHOT) do ac, ev
         if !self._screenshot_in_progress
             self._screenshot_in_progress = true
             save_image(self)
@@ -155,10 +155,10 @@ function setup_callbacks(self::App)::Nothing
     end
 
     # --- KEYBOARD UP EVENTS ---
-    register_callback_for_action((ac, ev) -> on_gizmo_drag_axis_end!(self, AXIS_X), self._inputs, KEY_UP, ACTION_DRAG_GIZMO_AXIS_X)
-    register_callback_for_action((ac, ev) -> on_gizmo_drag_axis_end!(self, AXIS_Y), self._inputs, KEY_UP, ACTION_DRAG_GIZMO_AXIS_Y)
-    register_callback_for_action((ac, ev) -> on_gizmo_drag_axis_end!(self, AXIS_Z), self._inputs, KEY_UP, ACTION_DRAG_GIZMO_AXIS_Z)
-    register_callbacks!(self._inputs, self._manipulator)
+    register_callback_for_action((ac, ev) -> on_gizmo_drag_axis_end!(self, AXIS_X), inputs, KEY_UP, ACTION_DRAG_GIZMO_AXIS_X)
+    register_callback_for_action((ac, ev) -> on_gizmo_drag_axis_end!(self, AXIS_Y), inputs, KEY_UP, ACTION_DRAG_GIZMO_AXIS_Y)
+    register_callback_for_action((ac, ev) -> on_gizmo_drag_axis_end!(self, AXIS_Z), inputs, KEY_UP, ACTION_DRAG_GIZMO_AXIS_Z)
+    register_callbacks!(inputs, self._manipulator)
     return nothing
 end
 
@@ -301,7 +301,7 @@ function init!(self::App)
     self._cam.aspect = self._glfw.width / self._glfw.height
     calculate_projection_matrix!(self._cam)
     self._opengl = OpenGLData(self._glfw,self._asset_watcher)
-    setup_callbacks(self)
+    setup_callbacks(self,self._inputs)
     setup_event_handles(self._glfw,self._inputs)
     self._imgui = ImGuiData(self)
     perf_init_gpu()

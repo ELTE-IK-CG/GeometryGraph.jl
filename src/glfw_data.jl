@@ -86,6 +86,7 @@ mutable struct Inputs
     reverse_action_map::Dict{InputAction, Vector{Tuple{UInt8, Union{GLFW.Key, GLFW.MouseButton}}}}
 
     pause_key_callbacks::Bool
+    subvp_capture::Bool
 
     button_press_handlers::Dict{Cint,Vector{Tuple{UInt8,Function}}}
     button_release_handlers::Dict{Cint,Vector{Tuple{UInt8,Function}}}
@@ -130,6 +131,7 @@ mutable struct Inputs
             file,
             kb,
             rkb,
+            false,
             false,
             Dict{Cint, Vector{Tuple{UInt8,Function}}}(),
             Dict{Cint, Vector{Tuple{UInt8,Function}}}(),
@@ -642,10 +644,10 @@ function _key_callback(window::GLFW.Window, key::GLFW.Key, scancode::Cint, actio
     _input_call(inputs,event)
 end
 
-function _mouse_move_callback(w::GLFWData, window::GLFW.Window, xpos::Cdouble, ypos::Cdouble, inputs::Inputs, passthrough::Bool = false)::Nothing
+function _mouse_move_callback(w::GLFWData, window::GLFW.Window, xpos::Cdouble, ypos::Cdouble, inputs::Inputs)::Nothing
     io_ptr = CImGui.GetIO()
     io = unsafe_load(io_ptr)
-    if io.WantCaptureMouse && !passthrough return nothing end
+    if io.WantCaptureMouse || !inputs.subvp_capture return nothing end
     ypos = Cdouble(w.height) - ypos
     event::Event = Event(
         MOUSE_MOVE,
@@ -686,7 +688,7 @@ function _mouse_button_callback(window::GLFW.Window, button::GLFW.MouseButton, a
         inputs.mouse_held[button] = event
     end
     
-    if io.WantCaptureMouse return nothing end
+    if io.WantCaptureMouse || !inputs.subvp_capture return nothing end
 
     if inputs.pause_key_callbacks
         return
@@ -701,7 +703,7 @@ function _scroll_callback(window::GLFW.Window, xoffset::Cdouble, yoffset::Cdoubl
 
     io_ptr = CImGui.GetIO()
     io = unsafe_load(io_ptr)
-    if io.WantCaptureMouse return nothing end
+    if io.WantCaptureMouse || !inputs.subvp_capture return nothing end
     event::Event = Event(
         MOUSE_WHEEL,
         0x00,
