@@ -63,7 +63,7 @@ mutable struct ImGuiData <: ImGuiDNA
         #add!(dock,GraphWindow())
         add!(dock,PropertyWindow(graph,openglD._renderers))
         add!(dock,FrameTime())
-        add!(dock, MainWindow())
+        add!(dock, MainWindow(app))
 
         push!(widgets,dock)
         push!(widgets,ResetWidget())

@@ -152,7 +152,7 @@ function _axis_x(cam::OrbitalCamera, ev::Event)::Bool
     return true
 end
 
-function register_callbacks!(inputs::Inputs, cam::OrbitalCamera)::Nothing
+function register_callbacks!(inputs, cam::OrbitalCamera)::Nothing
     # --- KEYBOARD DOWN EVENTS ---
     register_callback_for_action((ac, ev) -> (cam._forward = 1; true), inputs, KEY_DOWN, ACTION_CAM_FORWARD)
     register_callback_for_action((ac, ev) -> (cam._left = 1; true), inputs, KEY_DOWN, ACTION_CAM_LEFT)
