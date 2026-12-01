@@ -91,7 +91,7 @@ function load_dock_state(self::Dock)
                 if haskey(names, k)
                     if o && !isVisible(names[k])
                         toggle!(names[k])
-                    elseif isVisible(k)
+                    elseif isVisible(names[k])
                         toggle!(names[k])
                     end
                 end
