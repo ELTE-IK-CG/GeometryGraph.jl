@@ -264,10 +264,10 @@ function update!(self::App, iconified::Bool)
 end
 
 function save_image(self::App)
-    
+
     size::Vec2T{Int32} = Vec2T{Int32}(self._subvp_dimensions.x, self._subvp_dimensions.y)
     pixel_buf = screen_capture(self._opengl, self._cam, UInt32(0), false, self._opengl._subvp_open ? size : nothing)
-    
+
     output_buf = [RGB(a.x, a.y, a.z) for a in pixel_buf[1]]
     path = save_file(self._last_saved_path; filterlist= "png,jpg")
     if path != ""

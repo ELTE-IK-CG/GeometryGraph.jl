@@ -22,14 +22,18 @@ end
 
 _Window_(self::MainWindow)::Window = self.window
 
-getWindowName(self::MainWindow) = "Main View"
+getWindowName(self::MainWindow) = "Subviewport"
 
 function render(self::MainWindow, app::AppDNA)
+
     if (isVisible(self))
         if !self.last_open
             self.tex = Texture2D(self.window_rect.x, self.window_rect.y, GL_RGB, GL_RGB, GL_FLOAT)
+
+            _updateScene!(app)
         end
         self.last_open =true
+        app._inputs.subvp_capture = true
         app._opengl._subvp_open = true
         isVisible_Ref = Ref(isVisible(self))
 
@@ -46,6 +50,7 @@ function render(self::MainWindow, app::AppDNA)
         self.tex = nothing
         app._inputs.subvp_capture = false
         app._opengl._subvp_open = false
+        _updateScene!(app)
     end
 end
 
@@ -54,8 +59,8 @@ function send_callbacks(inputs::Inputs,m::MainWindow, type::UInt8, button::Cint 
         type,
         mod,
         button,
-        m.last_mouse_pos.x,
-        m.last_mouse_pos.y,
+        m.mouse_pos.x,
+        m.mouse_pos.y,
         m.mouse_pos.x - m.last_mouse_pos.x,
         m.mouse_pos.y - m.last_mouse_pos.y,
         0,0
@@ -89,7 +94,7 @@ function renderContent(self::MainWindow, app::AppDNA)
     end
 
     screen_size = Vec2T{Int32}(Int32(rect.x), Int32(rect.y))
-    image = screen_capture(app._opengl, app._cam, app._hovered, true, screen_size)
+    image = screen_capture(app._opengl, app._cam, app._hovered, true, screen_size, false)
     upload!(self.tex, image[1])
 
     CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
@@ -102,7 +107,6 @@ function renderContent(self::MainWindow, app::AppDNA)
     hovered = CImGui.IsItemHovered()
  
     if hovered || self.mouse_left || self.mouse_right
-        app._inputs.subvp_capture = true
         screen_mouse = Vec2D(rel_mouse.x + app._glfw.width - rect.x, app._glfw.height - rel_mouse.y)
 
         if self.mouse_pos != screen_mouse
@@ -132,7 +136,6 @@ function renderContent(self::MainWindow, app::AppDNA)
         if app._inputs.last_scroll != Vec2D(0,0)
             send_callbacks(app._inputs,self, MOUSE_WHEEL, Cdouble(app._inputs.last_scroll.x), Cdouble(app._inputs.last_scroll.y))
         end
-    else
-        app._inputs.subvp_capture = false
     end
+    clear_after_screenshot(app._opengl, app._cam, app._hovered)
 end

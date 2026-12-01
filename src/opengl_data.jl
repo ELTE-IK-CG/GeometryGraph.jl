@@ -489,7 +489,7 @@ function update!(self::OpenGLData,cam::Camera,scene_change::Bool,hovered::UInt32
     end_cpu(self._profiler, self._cpu_stopwatch)
 end
 
-function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_gizmo::Bool = false, size::Union{Nothing, Vec2T{Int32}} = nothing)::Tuple{Vector{Vec3F}, Int32, Int32}
+function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_gizmo::Bool = false, size::Union{Nothing, Vec2T{Int32}} = nothing, autoclear::Bool = true)::Tuple{Vector{Vec3F}, Int32, Int32}
     if size === nothing
         size = Vec2T{Int32}(self._width, self._height)
     end
@@ -503,10 +503,15 @@ function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_
     glReadnPixels(self._width - size.x, self._height - size.y, size.x, size.y, GL_RGB, GL_FLOAT, sizeof(pixel_buf), pixel_buf)
     glFinish()
 
+    if autoclear
+   
+    end
+    return (pixel_buf, size.x, size.y)
+end
+
+function clear_after_screenshot(self::OpenGLData, cam::Camera, hovered::UInt32)
     render_scene!(self, cam)
     blit_scene!(self, cam, hovered)
-
-    return (pixel_buf, size.x, size.y)
 end
 
 function destroy!(self::OpenGLData)
