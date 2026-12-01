@@ -146,11 +146,12 @@ function resize!(self::ImGuiData,window::GLFWData)
     end
 end
 
-function destroy!(::ImGuiData)::Nothing
+function destroy!(self::ImGuiData)::Nothing
     ImPlot.DestroyContext(ImPlot.GetCurrentContext())
     CImGui.ImGui_ImplOpenGL3_Shutdown()
     CImGui.ImGui_ImplGlfw_Shutdown()
     CImGui.DestroyContext()
+    save_dock_state(self._dock)
     return nothing
 end
 

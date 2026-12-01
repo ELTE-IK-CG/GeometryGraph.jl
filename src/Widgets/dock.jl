@@ -3,11 +3,14 @@ mutable struct Dock <: ImGuiDNA
     
     _windows::Vector{WindowDNA}
     _options_window::WindowDNA
+    _scratch_path::String
+    _toml_file::String
+    _init::Bool
     function Dock()
 
         windows = Vector{WindowDNA}()
 
-        new(windows)
+        new(windows, OptionsWindow(), "dock_state", "dock_state.toml", false)
     end
 end
 
@@ -50,15 +53,55 @@ function render(self::Dock, app::AppDNA)
 
         CImGui.EndMainMenuBar()
     end
-
+    if !self._init
+        load_dock_state(self)
+        self._init = true
+    end
     for window in self._windows
         render(window, app)
     end
     render(self._options_window, app)
 end
 
+function save_dock_state(self::Dock)
+    path = @get_scratch!(self._scratch_path)*"/"*self._toml_file
+    path = touch(path)
+    file = open(path, "w")
+    dict = Dict(
+        "open" => Dict()
+    )
+    for w in self._windows
+        dict["open"][getWindowName(w)] = isVisible(w)
+    end
+    TOML.print(file, dict)
+    close(file)
+end
 
-
+function load_dock_state(self::Dock)
+    path = @get_scratch!(self._scratch_path)*"/"*self._toml_file
+    if isfile(path)
+        names = Dict()
+        for w in self._windows
+            names[getWindowName(w)] = w
+        end
+        d = TOML.parsefile(path)
+        if haskey(d, "open") && d["open"] isa Dict
+            for k in keys(d["open"])
+                o = d["open"][k]
+                if haskey(names, k)
+                    if o && !isVisible(names[k])
+                        toggle!(names[k])
+                    elseif isVisible(k)
+                        toggle!(names[k])
+                    end
+                end
+            end
+        end
+        
+    else
+        save_dock_state(self)
+    end
+end
 function add!(self::Dock,window::WindowDNA)
     push!(self._windows,window)
 end
