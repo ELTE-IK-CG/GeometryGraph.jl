@@ -1,135 +1,75 @@
 
-mutable struct Dock <: ImGuiWidgetDNA
-    _widget::ImGuiWidget
+mutable struct Dock <: ImGuiDNA
     
     _windows::Vector{WindowDNA}
-
-    _width::Int
-    _height::Int
-
-    # ! 0,0 is upper left corner
-    _posX::Int
-    _posY::Int
-
-    _collapsedPosX::Int
-    _collapsedPosY::Int
-
+    _options_window::WindowDNA
     function Dock()
-        widget = ImGuiWidget()
+
         windows = Vector{WindowDNA}()
 
-        new(widget,windows,0,0,0,0,0,0)
+        new(windows)
     end
 end
 
-_ImGuiWidget_(self::Dock)::ImGuiWidget = return self._widget
 
-function _southAnchoredDockDimensions(windowWidth::Int, windowHeight::Int)
-    width = floor(windowWidth/1.3)
-    height = 70
-    posX = floor(windowWidth/2 - width/2)
-    posY = floor(windowHeight - height) - 5
-    collapsedPosX = posX
-    collapsedPosY = posY + height
-    
-    return (width,height,posX,posY,collapsedPosX,collapsedPosY)
-end
-
-function _northAnchoredDockDimensions(windowWidth::Int, windowHeight::Int)
-    width = floor(windowWidth/1.3)
-    height = 70
-    posX = floor(windowWidth/2 - width/2)
-    posY = 5
-    collapsedPosX = posX
-    collapsedPosY = 0
-
-    return (width,height,posX,posY,collapsedPosX,collapsedPosY)
-end
 
 function render(self::Dock, app::AppDNA)
-    
-    CImGui.SetNextWindowSize((self._width,self._height))
 
-    CImGui.PushStyleVar(CImGui.ImGuiStyleVar_WindowRounding,11.0)
-    CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FrameRounding,6.0)
-
-    #CImGui.ImGuiWindowFlags_NoTitleBar
-    CImGui.Begin("Dock",C_NULL,
-        CImGui.ImGuiWindowFlags_NoResize | CImGui.ImGuiWindowFlags_NoMove | 
-        CImGui.ImGuiWindowFlags_HorizontalScrollbar | CImGui.ImGuiWindowFlags_NoDocking) 
-    
-    if (CImGui.IsWindowCollapsed())
-        CImGui.SetWindowPos((self._collapsedPosX,self._collapsedPosY))
-    else
-        CImGui.SetWindowPos((self._posX,self._posY))
-    end
-
-    for window in self._windows
-        CImGui.SameLine()
-        
-        windowName::String = getWindowName(window)::String
-        size = get_button_size(windowName) .* 1.15
-
-        if(CImGui.Button(windowName,size))
-            toggle!(window)
+    if CImGui.BeginMainMenuBar()
+        if CImGui.BeginMenu("Options")
+            if CImGui.MenuItem("Preferences")
+                toggle!(self._options_window)
+            end
+            CImGui.EndMenu()
         end
-    end
+        if CImGui.BeginMenu("Scene")
+            if CImGui.MenuItem("Reset Scene")
+                app._need_clear = true
+            end
+            CImGui.EndMenu()
+        end
 
-    CImGui.End()
-    
-    CImGui.PopStyleVar(2)
+        if CImGui.BeginMenu("Windows")
+            swap = -1
+            for i in sortperm(self._windows)
+                w = self._windows[i]
+                if CImGui.MenuItem(getWindowName(w), C_NULL, isVisible(w))
+                    toggle!(w)
+                    if isVisible(w)
+                        swap = i
+                    end
+                end
+            end
+            if swap > -1
+                w = self._windows[end]
+                self._windows[end] = self._windows[swap]
+                self._windows[swap] = w
+            end 
+            CImGui.EndMenu()
+        end
+
+        CImGui.EndMainMenuBar()
+    end
 
     for window in self._windows
         render(window, app)
     end
+    render(self._options_window, app)
 end
 
-function renderBuildingState(self::Dock,::AppDNA)
-    CImGui.PushStyleVar(CImGui.ImGuiStyleVar_WindowRounding,11.0)
-    CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FrameRounding,6.0)
-    
-    CImGui.SetNextWindowSize((self._width,self._height))
-    CImGui.SetNextWindowPos((self._collapsedPosX,self._collapsedPosY))
-    CImGui.SetNextWindowCollapsed(true,CImGui.ImGuiCond_Always)
-    
-    ANIM_TIME = 0.5
-    MAX_DOT_COUNT = 8
 
-    label = "("
-    dotCount::Int = floor(Int, rem(time(),ANIM_TIME) * (1.0/ANIM_TIME) * MAX_DOT_COUNT) + 1
-
-    #for _ in 1:dotCount 
-    #    label *= "~"
-    #end
-
-    beachBall = ["|", "/", "-", "\\", "|" ,"/", "-", "\\"]
-    label *= beachBall[dotCount]
-
-    #for _ in dotCount:MAX_DOT_COUNT in 
-    #    label *= " "
-    #end
-
-    label *= ")"
-
-    CImGui.Begin("Building: $(label)",C_NULL,
-        CImGui.ImGuiWindowFlags_NoResize | CImGui.ImGuiWindowFlags_NoMove | 
-        CImGui.ImGuiWindowFlags_HorizontalScrollbar | CImGui.ImGuiWindowFlags_NoSavedSettings) 
-    
-    CImGui.End()
-    CImGui.PopStyleVar(2)
-end
 
 function add!(self::Dock,window::WindowDNA)
     push!(self._windows,window)
 end
 
-function resize!(self::Dock,windowWidth::Int,windowHeight::Int)
-    width,height,posX,posY,collapsedPosX,collapsedPosY = _northAnchoredDockDimensions(windowWidth,windowHeight)
-    
-    self._width = width
-    self._height = height
-    self._posX = posX
-    self._posY = posY
-    self._collapsedPosX = collapsedPosX
-    self._collapsedPosY = collapsedPosY
-end
+# function resize!(self::Dock,windowWidth::Int,windowHeight::Int)
+#     width,height,posX,posY,collapsedPosX,collapsedPosY = _northAnchoredDockDimensions(windowWidth,windowHeight)
+#     
+#     self._width = width
+#     self._height = height
+#     self._posX = posX
+#     self._posY = posY
+#     self._collapsedPosX = collapsedPosX
+#     self._collapsedPosY = collapsedPosY
+# end

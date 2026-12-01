@@ -64,10 +64,10 @@ mutable struct ImGuiData <: ImGuiDNA
         add!(dock,PropertyWindow(graph,openglD._renderers))
         add!(dock,FrameTime())
         add!(dock, MainWindow())
-
-        push!(widgets,dock)
-        push!(widgets,ResetWidget())
-        push!(widgets,OptionsWidget())
+        dock._options_window = OptionsWindow()
+        #push!(widgets,dock)
+        #push!(widgets,ResetWidget())
+        #push!(widgets,OptionsWidget())
         coordinatesWidget = CoordinatesWidget(app._opengl._renderers[GizmoRenderer]::GizmoRenderer)
         push!(widgets,coordinatesWidget)
         
@@ -91,12 +91,15 @@ function resetObservers!(self::ImGuiData)
     #]
 end
 
+
 function render!(self::ImGuiData,app::AppDNA)
 
     CImGui.ImGui_ImplOpenGL3_NewFrame()
     CImGui.ImGui_ImplGlfw_NewFrame()
     CImGui.NewFrame()
     CImGui.DockSpaceOverViewport(0, CImGui.GetMainViewport(), CImGui.ImGuiDockNodeFlags_PassthruCentralNode)
+
+    render(self._dock, app)
     for widget in self._widgets
         render(widget,app)
     end
