@@ -98,8 +98,6 @@ include("Widgets/opengl_widget.jl")
 include("Widgets/imgui_widget.jl")
 include("Widgets/dock.jl")
 include("Widgets/window.jl")
-include("Widgets/reset_widget.jl")
-include("Widgets/options_widget.jl")
 
 include("Widgets/console.jl")
 include("Widgets/named_window.jl")
@@ -116,12 +114,7 @@ include("Widgets/coordinates_widget.jl")
 # ! Dependents
 # ? ---------------------------------
 
-#include("Widgets/points_window.jl")
-#include("Widgets/curves_window.jl")
-#include("Widgets/surfaces_window.jl")
-
 include("Widgets/Windows/gui_dependents_window.jl")
-#include("Widgets/Windows/graph_window.jl")
 include("Widgets/Windows/property_window.jl")
 
 include("imgui_data.jl")

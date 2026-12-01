@@ -7,6 +7,7 @@ mutable struct MainWindow <: WindowDNA
     last_mouse_pos::CImGui.ImVec2
     mouse_left::Bool
     mouse_right::Bool
+    mouse_middle::Bool
     function MainWindow()
         self = new(Window(),Vec2F(0,0), false, nothing, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false)
         return self
@@ -25,7 +26,6 @@ _Window_(self::MainWindow)::Window = self.window
 getWindowName(self::MainWindow) = "Subviewport"
 
 function render(self::MainWindow, app::AppDNA)
-
     if (isVisible(self))
         if !self.last_open
             self.tex = Texture2D(self.window_rect.x, self.window_rect.y, GL_RGB, GL_RGB, GL_FLOAT)
@@ -105,8 +105,8 @@ function renderContent(self::MainWindow, app::AppDNA)
     abs_window = CImGui.GetItemRectMin()
     rel_mouse = CImGui.ImVec2(abs_mouse.x - abs_window.x, abs_mouse.y - abs_window.y)
     hovered = CImGui.IsItemHovered()
- 
-    if hovered || self.mouse_left || self.mouse_right
+
+    if hovered || self.mouse_left || self.mouse_right || self.mouse_middle
         screen_mouse = Vec2D(rel_mouse.x + app._glfw.width - rect.x, app._glfw.height - rel_mouse.y)
 
         if self.mouse_pos != screen_mouse
@@ -123,6 +123,14 @@ function renderContent(self::MainWindow, app::AppDNA)
         elseif haskey(app._inputs.mouse_released, GLFW.MOUSE_BUTTON_LEFT)
             send_callbacks(app._inputs,self, MOUSE_BUTTON_UP, Cint(GLFW.MOUSE_BUTTON_LEFT), app._inputs.modifiers_held)
             self.mouse_left = false
+        end
+
+        if haskey(app._inputs.mouse_pressed, GLFW.MOUSE_BUTTON_MIDDLE)
+            send_callbacks(app._inputs,self, MOUSE_BUTTON_DOWN, Cint(GLFW.MOUSE_BUTTON_MIDDLE), app._inputs.modifiers_held)
+            self.mouse_middle = true
+        elseif haskey(app._inputs.mouse_released, GLFW.MOUSE_BUTTON_MIDDLE)
+            send_callbacks(app._inputs,self, MOUSE_BUTTON_UP, Cint(GLFW.MOUSE_BUTTON_MIDDLE), app._inputs.modifiers_held)
+            self.mouse_middle = false
         end
 
         if haskey(app._inputs.mouse_pressed, GLFW.MOUSE_BUTTON_RIGHT)

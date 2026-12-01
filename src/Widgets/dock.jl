@@ -1,20 +1,15 @@
 
 mutable struct Dock <: ImGuiDNA
-    
     _windows::Vector{WindowDNA}
     _options_window::WindowDNA
     _scratch_path::String
     _toml_file::String
     _init::Bool
     function Dock()
-
         windows = Vector{WindowDNA}()
-
         new(windows, OptionsWindow(), "dock_state", "dock_state.toml", false)
     end
 end
-
-
 
 function render(self::Dock, app::AppDNA)
 
@@ -105,14 +100,3 @@ end
 function add!(self::Dock,window::WindowDNA)
     push!(self._windows,window)
 end
-
-# function resize!(self::Dock,windowWidth::Int,windowHeight::Int)
-#     width,height,posX,posY,collapsedPosX,collapsedPosY = _northAnchoredDockDimensions(windowWidth,windowHeight)
-#     
-#     self._width = width
-#     self._height = height
-#     self._posX = posX
-#     self._posY = posY
-#     self._collapsedPosX = collapsedPosX
-#     self._collapsedPosY = collapsedPosY
-# end

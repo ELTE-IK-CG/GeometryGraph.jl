@@ -251,7 +251,6 @@ function update!(self::App, iconified::Bool)
         end
     end
     self._scene_change |= render!(self.graph, self._opengl._renderers)
-    update!(self._imgui,self)
 
     if !iconified
         # ? Render scene and dock.
