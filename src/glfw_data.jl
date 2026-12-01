@@ -613,7 +613,7 @@ end
 function _key_callback(window::GLFW.Window, key::GLFW.Key, scancode::Cint, action::GLFW.Action, mods::Cint, inputs::Inputs)::Nothing
     io_ptr = CImGui.GetIO()
     io = unsafe_load(io_ptr)
-    if io.WantCaptureKeyboard return nothing end
+
     event::Event = Event(
         action == GLFW.RELEASE ? KEY_UP : KEY_DOWN,
         UInt8(mods),
@@ -634,6 +634,8 @@ function _key_callback(window::GLFW.Window, key::GLFW.Key, scancode::Cint, actio
         inputs.keys_held[key] = event
         inputs.modifiers_held |= event.key_mod
     end
+
+    if io.WantCaptureKeyboard || inputs.subvp_capture return nothing end
 
     if inputs.pause_key_callbacks
         return

@@ -98,7 +98,7 @@ function renderContent(self::MainWindow, app::AppDNA)
     upload!(self.tex, image[1])
 
     CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
-    clicked::Bool = CImGui.ImageButton("screen",CImGui.ImTextureRef(UInt64(self.tex._id)), (rect.x, rect.y), CImGui.ImVec2(0,1), CImGui.ImVec2(1,0))
+    CImGui.ImageButton("screen",CImGui.ImTextureRef(UInt64(self.tex._id)), (rect.x, rect.y), CImGui.ImVec2(0,1), CImGui.ImVec2(1,0))
     CImGui.PopStyleVar()
 
     abs_mouse = CImGui.GetMousePos()
@@ -144,6 +144,15 @@ function renderContent(self::MainWindow, app::AppDNA)
         if app._inputs.last_scroll != Vec2D(0,0)
             send_callbacks(app._inputs,self, MOUSE_WHEEL, Cdouble(app._inputs.last_scroll.x), Cdouble(app._inputs.last_scroll.y))
         end
+
+        for k in values(app._inputs.keys_pressed)
+            _input_call(app._inputs, k)
+        end
+
+        for k in values(app._inputs.keys_released)
+            _input_call(app._inputs, k)
+        end
+
     end
     clear_after_screenshot(app._opengl, app._cam, app._hovered)
 end
