@@ -30,7 +30,7 @@ function render(self::MainWindow, app::AppDNA)
             self.tex = Texture2D(self.window_rect.x, self.window_rect.y, GL_RGB, GL_RGB, GL_FLOAT)
         end
         self.last_open =true
-
+        app._opengl._subvp_open = true
         isVisible_Ref = Ref(isVisible(self))
 
         CImGui.Begin(getWindowName(self),isVisible_Ref, CImGui.ImGuiWindowFlags_NoScrollbar)
@@ -38,13 +38,14 @@ function render(self::MainWindow, app::AppDNA)
         renderContent(self, app)
 
         CImGui.End()
-        
+
         setVisible(self,isVisible_Ref[])
     elseif self.last_open
         self.last_open = false
         destroy!(self.tex)
         self.tex = nothing
         app._inputs.subvp_capture = false
+        app._opengl._subvp_open = false
     end
 end
 
@@ -83,6 +84,7 @@ function renderContent(self::MainWindow, app::AppDNA)
     rect = Vec2T{Float32}(min(rect.x, Float32(app._opengl._width)), min(rect.y, Float32(app._opengl._height)))
     if self.window_rect != rect
         self.window_rect = rect
+        app._subvp_dimensions = rect
         resize!(self.tex, Int(rect.x), Int(rect.y))
     end
 
@@ -98,7 +100,7 @@ function renderContent(self::MainWindow, app::AppDNA)
     abs_window = CImGui.GetItemRectMin()
     rel_mouse = CImGui.ImVec2(abs_mouse.x - abs_window.x, abs_mouse.y - abs_window.y)
     hovered = CImGui.IsItemHovered()
-    
+ 
     if hovered || self.mouse_left || self.mouse_right
         app._inputs.subvp_capture = true
         screen_mouse = Vec2D(rel_mouse.x + app._glfw.width - rect.x, app._glfw.height - rel_mouse.y)
@@ -113,7 +115,6 @@ function renderContent(self::MainWindow, app::AppDNA)
 
         if haskey(app._inputs.mouse_pressed, GLFW.MOUSE_BUTTON_LEFT)
             send_callbacks(app._inputs,self, MOUSE_BUTTON_DOWN, Cint(GLFW.MOUSE_BUTTON_LEFT), app._inputs.modifiers_held)
-           
             self.mouse_left = true
         elseif haskey(app._inputs.mouse_released, GLFW.MOUSE_BUTTON_LEFT)
             send_callbacks(app._inputs,self, MOUSE_BUTTON_UP, Cint(GLFW.MOUSE_BUTTON_LEFT), app._inputs.modifiers_held)

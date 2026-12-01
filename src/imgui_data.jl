@@ -31,7 +31,7 @@ mutable struct ImGuiData <: ImGuiDNA
         graph::GeometryPlotGraph = app.graph
 
         imgui_context = CImGui.CreateContext()
-        
+
         CImGui.StyleColorsDark()
         io = CImGui.GetIO()
 

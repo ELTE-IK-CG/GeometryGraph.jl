@@ -85,6 +85,8 @@ mutable struct OpenGLData
     _width::Int32
     _height::Int32
 
+    _subvp_open::Bool
+
     function OpenGLData(window::GLFWData,asset_watcher::Union{Nothing,AssetWatcher})
         c_debug_callback = @cfunction(debug_callback, Nothing, 
                                  (GLenum, GLenum, GLuint, GLenum, GLsizei, Ptr{GLchar}, Ptr{Cvoid}))
@@ -209,7 +211,7 @@ mutable struct OpenGLData
             opaqueFBO,behindOpaqueFBO,transparentFBO,
             ubo,ubo_aabb,pixel_buffer_dist,pixel_buffer_col,pixel_buffer_id,empty_vao,
             Vec3F(0.73,0.73,0.73),
-            last_vp,max_wg_count,max_shader_storage_block_size, window.width, window.height)
+            last_vp,max_wg_count,max_shader_storage_block_size, window.width, window.height, false)
 
         return self
     end
@@ -392,11 +394,14 @@ function _widgets(self::OpenGLData,cam::Camera, corner_gizmo::Bool = true)
     glDisable(GL_BLEND)
 end
 
-function render_scene!(self::OpenGLData,cam::Camera, corner_gizmo::Bool = true)
+function render_scene!(self::OpenGLData,cam::Camera, corner_gizmo::Bool = true, screenshot_mode::Bool = false)
+    
     begin_gpu(self._profiler,self._passes.pre_draw)
     _predraw(self,cam)
     end_gpu(self._profiler,self._passes.pre_draw)
-    
+    if self._subvp_open && !screenshot_mode
+        return
+    end
     begin_gpu(self._profiler,self._passes.widgets)
     _widgets(self,cam, corner_gizmo)
     end_gpu(self._profiler,self._passes.widgets)
@@ -414,7 +419,7 @@ function render_scene!(self::OpenGLData,cam::Camera, corner_gizmo::Bool = true)
     end_gpu(self._profiler,self._passes.transparent)
 end
 
-function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
+function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32, screenshot_mode::Bool = false)
     glDisable(GL_DEPTH_TEST)
     glBindFramebuffer(GL_FRAMEBUFFER, 0)
     glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
@@ -426,6 +431,10 @@ function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
     w = GLint(self._width)
     h = GLint(self._height)
     blit_to_screen(self._opaqueFBO, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, w, h)
+
+    if self._subvp_open && !screenshot_mode
+        return
+    end
 
     activate(self._empty_VAO)
 
@@ -487,8 +496,8 @@ function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_
 
     @assert size.x <= self._width && size.y <= self._height "Captured area does not fit screen"
 
-    render_scene!(self,cam, include_gizmo)
-    blit_scene!(self,cam,hovered)
+    render_scene!(self,cam, include_gizmo, true)
+    blit_scene!(self,cam,hovered, true)
 
     pixel_buf = zeros(Vec3F, size.x * size.y)
     glReadnPixels(self._width - size.x, self._height - size.y, size.x, size.y, GL_RGB, GL_FLOAT, sizeof(pixel_buf), pixel_buf)

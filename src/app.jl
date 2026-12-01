@@ -40,6 +40,7 @@ mutable struct App <: AppDNA
     _transpiler_cfg::ShaderTranspiler.ConfigHandle
     _callback_helpers::Vector{Expr}
 
+    _subvp_dimensions::Vec2F
     _screenshot_in_progress::Bool
     _last_saved_path::String
     function App(
@@ -80,7 +81,7 @@ mutable struct App <: AppDNA
             graph,false,false,asset_watcher,hovered,delta_time,vsync_state,
             0,0,0,0,0,
             transpiler_cfg,callback_helpers,
-            false,"")
+            Vec2F(0,0),false,"")
     end
 end
 
@@ -263,18 +264,21 @@ function update!(self::App, iconified::Bool)
 end
 
 function save_image(self::App)
-        pixel_buf = screen_capture(self._opengl, self._cam, UInt32(0))
-        output_buf = [RGB(a.x, a.y, a.z) for a in pixel_buf[1]]
-        path = save_file(self._last_saved_path; filterlist= "png,jpg")
-        if path != ""
-            self._last_saved_path = path
-            output_buf = reshape(output_buf, pixel_buf[2], pixel_buf[3])
-            reverse!(output_buf; dims = 2)
-            output_buf = output_buf'
-            save(path, output_buf)
-            _updateScene!(self)
-        end
-        self._screenshot_in_progress = false
+    
+    size::Vec2T{Int32} = Vec2T{Int32}(self._subvp_dimensions.x, self._subvp_dimensions.y)
+    pixel_buf = screen_capture(self._opengl, self._cam, UInt32(0), false, self._opengl._subvp_open ? size : nothing)
+    
+    output_buf = [RGB(a.x, a.y, a.z) for a in pixel_buf[1]]
+    path = save_file(self._last_saved_path; filterlist= "png,jpg")
+    if path != ""
+        self._last_saved_path = path
+        output_buf = reshape(output_buf, pixel_buf[2], pixel_buf[3])
+        reverse!(output_buf; dims = 2)
+        output_buf = output_buf'
+        save(path, output_buf)
+        _updateScene!(self)
+    end
+    self._screenshot_in_progress = false
 end
 
 function _setInfiniteAABBSize(size, app)
