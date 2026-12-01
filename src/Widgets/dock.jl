@@ -80,7 +80,7 @@ end
 function load_dock_state(self::Dock)
     path = @get_scratch!(self._scratch_path)*"/"*self._toml_file
     if isfile(path)
-        names = Dict()
+        names = Dict{String,WindowDNA}()
         for w in self._windows
             names[getWindowName(w)] = w
         end
