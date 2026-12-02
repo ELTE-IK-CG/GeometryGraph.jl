@@ -1,6 +1,7 @@
 mutable struct MainWindow <: WindowDNA
     window::Window
-    window_rect::Vec2F
+    window_size::Vec2F
+    window_pos::CImGui.ImVec2
     last_open::Bool
     tex::Union{Nothing, Texture2D}
     mouse_pos::CImGui.ImVec2
@@ -9,7 +10,7 @@ mutable struct MainWindow <: WindowDNA
     mouse_right::Bool
     mouse_middle::Bool
     function MainWindow()
-        self = new(Window(),Vec2F(0,0), false, nothing, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false)
+        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, nothing, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false)
         return self
     end
 end
@@ -28,7 +29,7 @@ getWindowName(self::MainWindow) = "Subviewport"
 function render(self::MainWindow, app::AppDNA)
     if (isVisible(self))
         if !self.last_open
-            self.tex = Texture2D(self.window_rect.x, self.window_rect.y, GL_RGB, GL_RGB, GL_FLOAT)
+            self.tex = Texture2D(self.window_size.x, self.window_size.y, GL_RGB, GL_RGB, GL_FLOAT)
 
             _updateScene!(app)
         end
@@ -84,13 +85,14 @@ function send_callbacks(inputs::Inputs,m::MainWindow, type::UInt8, scroll_x::Cdo
 end
 
 function renderContent(self::MainWindow, app::AppDNA)
-
+    subvp_resize = false
     rect = CImGui.GetContentRegionAvail()
     rect = Vec2T{Float32}(min(rect.x, Float32(app._opengl._width)), min(rect.y, Float32(app._opengl._height)))
-    if self.window_rect != rect
-        self.window_rect = rect
+    if self.window_size != rect
+        self.window_size = rect
         app._subvp_dimensions = rect
         resize!(self.tex, Int(rect.x), Int(rect.y))
+        subvp_resize = true
     end
 
     screen_size = Vec2T{Int32}(Int32(rect.x), Int32(rect.y))
@@ -103,6 +105,16 @@ function renderContent(self::MainWindow, app::AppDNA)
 
     abs_mouse = CImGui.GetMousePos()
     abs_window = CImGui.GetItemRectMin()
+
+    if abs_window != self.window_pos
+        self.window_pos = abs_window
+        subvp_resize = true
+    end
+
+    if subvp_resize
+        return
+    end
+
     rel_mouse = CImGui.ImVec2(abs_mouse.x - abs_window.x, abs_mouse.y - abs_window.y)
     hovered = CImGui.IsItemHovered()
 
