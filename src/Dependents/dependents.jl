@@ -21,6 +21,7 @@ include("plane.jl")
 include("circle.jl")
 include("scalar.jl")
 include("function.jl")
+include("cube.jl")
 
 _deps_collect_add!(vec::Vector{Vec3D},::Nothing) = nothing
 _deps_collect_add!(vec::Vector{Vec3D},v) = push!(vec,v)
