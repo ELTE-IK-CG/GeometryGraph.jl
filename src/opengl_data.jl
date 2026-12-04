@@ -492,8 +492,6 @@ function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_
 
     @assert size.x <= self._width && size.y <= self._height "Captured area does not fit screen"
 
-    
-    force_update |= update!(self._pipeline_loader)
     if force_update
         render_scene!(self,cam, include_gizmo)
     end

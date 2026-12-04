@@ -96,7 +96,7 @@ function renderContent(self::MainWindow, app::AppDNA)
     end
 
     screen_size = Vec2T{Int32}(Int32(rect.x), Int32(rect.y))
-    image = screen_capture(app._opengl, app._cam, app._hovered, true, screen_size, false, app._scene_change_read || !self.last_open)
+    image = screen_capture(app._opengl, app._cam, app._hovered, true, screen_size, false, false)
     upload!(self.tex, image[1])
 
     CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
