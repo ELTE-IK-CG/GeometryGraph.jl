@@ -9,8 +9,9 @@ mutable struct MainWindow <: WindowDNA
     mouse_left::Bool
     mouse_right::Bool
     mouse_middle::Bool
+    last_focused::Bool
     function MainWindow()
-        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, nothing, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false)
+        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, nothing, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, false, false)
         return self
     end
 end
@@ -116,10 +117,21 @@ function renderContent(self::MainWindow, app::AppDNA)
     end
 
     rel_mouse = CImGui.ImVec2(abs_mouse.x - abs_window.x, abs_mouse.y - abs_window.y)
+    focused = CImGui.IsItemFocused()
     hovered = CImGui.IsItemHovered()
 
     app._inputs.subvp_capture = false
-    if hovered || self.mouse_left || self.mouse_right || self.mouse_middle
+
+    if !focused && !hovered && self.last_focused
+        self.mouse_left = false
+        self.mouse_right = false
+        self.mouse_middle = false
+        self.last_focused = false
+        return
+    end
+
+    self.last_focused = focused
+    if (focused && hovered) || self.mouse_left || self.mouse_right || self.mouse_middle
         screen_mouse = Vec2D(rel_mouse.x + app._glfw.width - rect.x, app._glfw.height - rel_mouse.y)
         app._inputs.subvp_capture = true
         if self.mouse_pos != screen_mouse
