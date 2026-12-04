@@ -1,13 +1,13 @@
 mutable struct Box
-    corner_1::Vec3F
-    corner_2::Vec3F
-    corner_3::Vec3F
-    corner_4::Vec3F
+    corner_1::Vec3F # top front left
+    corner_2::Vec3F # top front right
+    corner_3::Vec3F # top back left
+    corner_4::Vec3F # top back right
 
-    corner_5::Vec3F
-    corner_6::Vec3F
-    corner_7::Vec3F
-    corner_8::Vec3F
+    corner_5::Vec3F # bottom front left
+    corner_6::Vec3F # bottom front right
+    corner_7::Vec3F # bottom back left
+    corner_8::Vec3F # bottom back right
     internal_corners::Bool
     function Box(
         corner_1::Vec3F,
@@ -49,7 +49,9 @@ function get_property_hint(b::Box, property::Symbol)
 
 end
 
-struct BoxDrawData
+mutable struct BoxDrawData
+    edge_handles::Vector{LineHandle}
+    face_handles::Matrix{UInt32}
     face_1_color::UInt32
     face_2_color::UInt32
     face_3_color::UInt32
@@ -69,6 +71,8 @@ struct BoxDrawData
         edge_thickness::Float32 = 1,
     )
         new(
+            [],
+            Matrix(0x0, 2,6),
             face_1_color,
             face_2_color,
             face_3_color,
@@ -79,6 +83,22 @@ struct BoxDrawData
             edge_thickness
         )
     end
+end
+
+function rerender_node(dd::BoxDrawData, renderers::Dict{DataType, Renderer})
+end
+
+function render_node(b::Box, dd::BoxDrawData, renderers::Dict{DataType, Renderer})
+end
+
+function get_property_hint(::BoxDrawData, s::Symbol)
+    if s== :edge_handles || s == :triangle_handles
+        return PropertyHintNoEdit
+    end
+    if s == :edge_thickness
+        return PropertyHintSlider(.1, 10)
+    end
+    return PropertyHintColor()
 end
 
 function Box(callback::Function, parents::Union{Vector{NodeHandle}, Nothing})
@@ -166,11 +186,29 @@ function Box(
 
 end
 
+function Box(cube::Cube)
+    return Box(_box_from_cube, [cube])
+end
 
 function _box_from_corners(c1, c2, c3, c4, c5, c6, c7, c8)
     b = Box(c1, c2, c3, c4, c5, c6, c7, c8)
     b.internal_corners =false
     return b
+end
+
+function _box_from_cube(c)
+    b = Box(
+        Vec3FNan,
+        Vec3FNan,
+        Vec3FNan,
+        Vec3FNan,
+        Vec3FNan,
+        Vec3FNan,
+        Vec3FNan,
+        Vec3FNan,
+    )
+    b.internal_corners = false
+    return 
 end
 
 export Box, BoxDrawData
