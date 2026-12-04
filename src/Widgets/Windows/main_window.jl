@@ -167,5 +167,4 @@ function renderContent(self::MainWindow, app::AppDNA)
         end
 
     end
-    clear_after_screenshot(app._opengl, app._cam, app._hovered)
 end
