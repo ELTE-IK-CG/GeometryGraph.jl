@@ -16,6 +16,8 @@ getWindowName(self::WindowDNA) = error("Missing \"getWindowName\" func for type 
 renderContent(self::WindowDNA) = error("Missing \"renderContent\" func for type of \"$(typeof(self))\"!")
 renderContent(self::WindowDNA, ::AppDNA) = renderContent(self)
 
+Base.isless(a::WindowDNA, b::WindowDNA) = isless(getWindowName(a), getWindowName(b))
+
 function render(self::WindowDNA, app::AppDNA)
     if (isVisible(self))
         isVisible_Ref = Ref(isVisible(self))
