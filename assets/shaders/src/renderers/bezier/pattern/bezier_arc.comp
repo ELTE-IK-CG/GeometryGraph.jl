@@ -1,0 +1,57 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : require
+#include "../../../common_data.glsl"
+#include "../bezier_common.glsl"
+
+// Screen arc length inside each curve: one row of 32 invocations per curve, one invocation per sample.
+// Invocation j measures segment j (the last one has none) and a prefix sum over the row gives
+//   local_arcs[sample]   = screen arc from the curve's first sample to this one (exclusive prefix)
+//   curve_lengths[curve] = the curve's whole screen length
+// bezier_chain_scan.comp then adds up the curve lengths along each chain.
+
+layout(local_size_x = 32, local_size_y = 8, local_size_z = 1) in;
+
+restrict readonly  layout(std430, binding = 0) buffer CubicBuffer       { mat3x4 cubics[]; };
+restrict writeonly layout(std430, binding = 3) buffer LocalArcBuffer    { float local_arcs[]; };
+restrict writeonly layout(std430, binding = 4) buffer CurveLengthBuffer { float curve_lengths[]; };
+
+layout(location = 0) uniform uint curve_count;
+
+shared float lengths[8][BEZIER_SAMPLES];
+
+void main() {
+    // Flattened, so a dispatch may be split over y for very many curves.
+    const uint group = gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x;
+    const uint row = gl_LocalInvocationID.y;
+    const uint j = gl_LocalInvocationID.x;
+    const uint curve_index = group * gl_WorkGroupSize.y + row;
+    const bool in_range = curve_index < curve_count;
+
+    float own = 0.0;
+    if (in_range && j < BEZIER_SEGMENTS) {
+        mat3x4 c = cubics[curve_index];
+        vec4 p0 = VP * vec4(eval(c, get_t(j)), 1.0);
+        vec4 p1 = VP * vec4(eval(c, get_t(j + 1u)), 1.0);
+        own = screen_length(p0, p1);
+    }
+
+    lengths[row][j] = own;
+    memoryBarrierShared();
+    barrier();
+
+    // Inclusive Hillis-Steele scan over the row.
+    for (uint offset = 1u; offset < BEZIER_SAMPLES; offset <<= 1u) {
+        float add = j >= offset ? lengths[row][j - offset] : 0.0;
+        memoryBarrierShared();
+        barrier();
+        lengths[row][j] += add;
+        memoryBarrierShared();
+        barrier();
+    }
+
+    if (!in_range) return;
+
+    const float inclusive = lengths[row][j];
+    local_arcs[curve_index * BEZIER_SAMPLES + j] = inclusive - own;
+    if (j == BEZIER_SAMPLES - 1u) curve_lengths[curve_index] = inclusive;
+}

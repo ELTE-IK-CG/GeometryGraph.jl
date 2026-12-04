@@ -27,6 +27,7 @@ end
 include("gizmo_renderer.jl")
 include("point_renderer.jl")
 include("line_renderer.jl")
+include("bezier_renderer.jl")
 include("sphere_renderer.jl")
 include("triangle_renderer.jl")
 
@@ -34,6 +35,7 @@ const RENDERER_FACTORIES::Dict{DataType,Function} = Dict{DataType,Function}(
     GizmoRenderer => (loader::PipelineLoader, scale::Float32) -> GizmoRenderer(loader, scale),
     PointRenderer => (loader::PipelineLoader, scale::Float32) -> PointRenderer(loader),
     LineRenderer => (loader::PipelineLoader, scale::Float32) -> LineRenderer(loader),
+    BezierRenderer => (loader::PipelineLoader, scale::Float32) -> BezierRenderer(loader),
     SphereRenderer => (loader::PipelineLoader, scale::Float32) -> SphereRenderer(loader),
     TriangleRenderer => (loader::PipelineLoader, scale::Float32) -> TriangleRenderer(loader)
 )

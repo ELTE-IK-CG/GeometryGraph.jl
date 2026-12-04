@@ -19,6 +19,7 @@ include("line.jl")
 include("ray.jl")
 include("plane.jl")
 include("circle.jl")
+include("bezier_curve.jl")
 include("scalar.jl")
 include("function.jl")
 
