@@ -432,13 +432,13 @@ function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32, screenshot_mo
     h = GLint(self._height)
     blit_to_screen(self._opaqueFBO, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, w, h)
 
-    if self._subvp_open && !screenshot_mode
-        return
-    end
 
     activate(self._empty_VAO)
 
-    activate(self._grid)
+    if !self._subvp_open || screenshot_mode
+        activate(self._grid)
+    end
+
     activate(self._depthstencilTexture,GL_TEXTURE0)
     glDrawArrays(GL_TRIANGLES,0,3)
 
@@ -496,6 +496,7 @@ function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_
 
     @assert size.x <= self._width && size.y <= self._height "Captured area does not fit screen"
 
+    update!(self._pipeline_loader)
     render_scene!(self,cam, include_gizmo, true)
     blit_scene!(self,cam,hovered, true)
 
@@ -504,7 +505,7 @@ function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_
     glFinish()
 
     if autoclear
-   
+        clear_after_screenshot(self, cam, hovered)
     end
     return (pixel_buf, size.x, size.y)
 end
