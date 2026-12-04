@@ -30,12 +30,12 @@ function render(self::MainWindow, app::AppDNA)
     if (isVisible(self))
         if !self.last_open
             self.tex = Texture2D(self.window_size.x, self.window_size.y, GL_RGB, GL_RGB, GL_FLOAT)
-
+            app._opengl._subvp_open = true
             _updateScene!(app)
         end
         self.last_open =true
-        app._inputs.subvp_capture = true
-        app._opengl._subvp_open = true
+        
+        
         isVisible_Ref = Ref(isVisible(self))
 
         CImGui.Begin(getWindowName(self),isVisible_Ref, CImGui.ImGuiWindowFlags_NoScrollbar)
@@ -118,9 +118,10 @@ function renderContent(self::MainWindow, app::AppDNA)
     rel_mouse = CImGui.ImVec2(abs_mouse.x - abs_window.x, abs_mouse.y - abs_window.y)
     hovered = CImGui.IsItemHovered()
 
+    app._inputs.subvp_capture = false
     if hovered || self.mouse_left || self.mouse_right || self.mouse_middle
         screen_mouse = Vec2D(rel_mouse.x + app._glfw.width - rect.x, app._glfw.height - rel_mouse.y)
-
+        app._inputs.subvp_capture = true
         if self.mouse_pos != screen_mouse
             self.last_mouse_pos = CImGui.ImVec2(self.mouse_pos.x,self.mouse_pos.y)
             app._inputs.last_x = self.last_mouse_pos.x
