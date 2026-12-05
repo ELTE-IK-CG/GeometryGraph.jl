@@ -15,7 +15,7 @@ end
 edit_node_enabled(::Cube)::Bool = true
 
 function Cube()
-    c = Cube(Vec3F(0.0), Vec3F(0,1,0), Vec3F(1,0,0), 1.0)
+    c = Cube(Vec3F(0.0), Vec3F(0,0,1), Vec3F(1,0,0), 1.0)
     return add_node!(c)
 end
 
