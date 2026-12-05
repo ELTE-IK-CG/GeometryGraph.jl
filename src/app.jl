@@ -17,6 +17,7 @@ mutable struct App <: AppDNA
 
     graph::GeometryPlotGraph
     _scene_change::Bool
+    _scene_change_read::Bool
     _need_clear::Bool
 
     _asset_watcher::AssetWatcher
@@ -72,7 +73,7 @@ mutable struct App <: AppDNA
         new(
             glfw,inputs,opengl,imgui,
             nothing,nothing,cam,manipulator,
-            graph,false,false,asset_watcher,hovered,delta_time,vsync_state,
+            graph,false,false,false,asset_watcher,hovered,delta_time,vsync_state,
             0,0,0,0,0,
             transpiler_cfg,callback_helpers,
             Vec2F(0,0),false,"")
@@ -255,8 +256,10 @@ function update!(self::App, iconified::Bool)
     if !iconified
         # ? Render scene and dock.
         update!(self._opengl,self._cam,self._scene_change,self._hovered)
+        self._scene_change_read =
         self._scene_change = false
         render!(self._imgui,self)
+
         frame_end(self._opengl._profiler)
     end
 end

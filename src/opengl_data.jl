@@ -394,14 +394,12 @@ function _widgets(self::OpenGLData,cam::Camera, corner_gizmo::Bool = true)
     glDisable(GL_BLEND)
 end
 
-function render_scene!(self::OpenGLData,cam::Camera, corner_gizmo::Bool = true, screenshot_mode::Bool = false)
+function render_scene!(self::OpenGLData,cam::Camera, corner_gizmo::Bool = true)
     
     begin_gpu(self._profiler,self._passes.pre_draw)
     _predraw(self,cam)
     end_gpu(self._profiler,self._passes.pre_draw)
-    if self._subvp_open && !screenshot_mode
-        return
-    end
+
     begin_gpu(self._profiler,self._passes.widgets)
     _widgets(self,cam, corner_gizmo)
     end_gpu(self._profiler,self._passes.widgets)
@@ -419,7 +417,7 @@ function render_scene!(self::OpenGLData,cam::Camera, corner_gizmo::Bool = true, 
     end_gpu(self._profiler,self._passes.transparent)
 end
 
-function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32, screenshot_mode::Bool = false)
+function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
     glDisable(GL_DEPTH_TEST)
     glBindFramebuffer(GL_FRAMEBUFFER, 0)
     glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
@@ -432,13 +430,11 @@ function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32, screenshot_mo
     h = GLint(self._height)
     blit_to_screen(self._opaqueFBO, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, w, h)
 
-    if self._subvp_open && !screenshot_mode
-        return
-    end
 
     activate(self._empty_VAO)
 
     activate(self._grid)
+
     activate(self._depthstencilTexture,GL_TEXTURE0)
     glDrawArrays(GL_TRIANGLES,0,3)
 
@@ -489,22 +485,24 @@ function update!(self::OpenGLData,cam::Camera,scene_change::Bool,hovered::UInt32
     end_cpu(self._profiler, self._cpu_stopwatch)
 end
 
-function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_gizmo::Bool = false, size::Union{Nothing, Vec2T{Int32}} = nothing, autoclear::Bool = true)::Tuple{Vector{Vec3F}, Int32, Int32}
+function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_gizmo::Bool = false, size::Union{Nothing, Vec2T{Int32}} = nothing, autoclear::Bool = true, force_update::Bool = true)::Tuple{Vector{Vec3F}, Int32, Int32}
     if size === nothing
         size = Vec2T{Int32}(self._width, self._height)
     end
 
     @assert size.x <= self._width && size.y <= self._height "Captured area does not fit screen"
 
-    render_scene!(self,cam, include_gizmo, true)
-    blit_scene!(self,cam,hovered, true)
+    if force_update
+        render_scene!(self,cam, include_gizmo)
+    end
+    blit_scene!(self,cam,hovered)
 
     pixel_buf = zeros(Vec3F, size.x * size.y)
     glReadnPixels(self._width - size.x, self._height - size.y, size.x, size.y, GL_RGB, GL_FLOAT, sizeof(pixel_buf), pixel_buf)
     glFinish()
 
     if autoclear
-   
+        clear_after_screenshot(self, cam, hovered)
     end
     return (pixel_buf, size.x, size.y)
 end
