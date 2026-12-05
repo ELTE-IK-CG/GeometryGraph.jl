@@ -50,35 +50,22 @@ function get_property_hint(b::Box, property::Symbol)
 end
 
 mutable struct BoxDrawData
-    edge_handles::Vector{LineHandle}
-    face_handles::Matrix{UInt32}
-    face_1_color::UInt32
-    face_2_color::UInt32
-    face_3_color::UInt32
-    face_4_color::UInt32
-    face_5_color::UInt32
-    face_6_color::UInt32
+    edge_handle::LineHandle
+    face_handle::UInt32
+    face_color::UInt32
     edge_color::UInt32
     edge_thickness::Float32
     function BoxDrawData(
-        face_1_color::UInt32 = get_color(1,1,1),
-        face_2_color::UInt32 = get_color(1,1,1),
-        face_3_color::UInt32 = get_color(1,1,1),
-        face_4_color::UInt32 = get_color(1,1,1),
-        face_5_color::UInt32 = get_color(1,1,1),
-        face_6_color::UInt32 = get_color(1,1,1),
-        edge_color::UInt32 = get_color(1,1,1),
-        edge_thickness::Float32 = 1,
+        edge_handle::LineHandle = LineHandle(),
+        face_handle::UInt32 = 0x00000000,
+        face_color::UInt32 = get_color((255,255,255,255)),
+        edge_color::UInt32 = get_color((255,255,255,255)),
+        edge_thickness::Float32 = Float32(1.0),
     )
         new(
-            [],
-            Matrix(0x0, 2,6),
-            face_1_color,
-            face_2_color,
-            face_3_color,
-            face_4_color,
-            face_5_color,
-            face_6_color,
+            edge_handle,
+            face_handle,
+            face_color,
             edge_color,
             edge_thickness
         )
@@ -92,8 +79,8 @@ function render_node(b::Box, dd::BoxDrawData, renderers::Dict{DataType, Renderer
 end
 
 function get_property_hint(::BoxDrawData, s::Symbol)
-    if s== :edge_handles || s == :triangle_handles
-        return PropertyHintNoEdit
+    if s== :edge_handle || s == :face_handle
+        return PropertyHintNoEdit()
     end
     if s == :edge_thickness
         return PropertyHintSlider(.1, 10)
@@ -101,7 +88,10 @@ function get_property_hint(::BoxDrawData, s::Symbol)
     return PropertyHintColor()
 end
 
-function Box(callback::Function, parents::Union{Vector{NodeHandle}, Nothing})
+function Box(callback::Function, parents::Union{Vector{NodeHandle}, Nothing};
+    face_color::Union{String, UInt32, NTuple{4, Real}}=(255,0,0,255),
+    edge_color::Union{String, UInt32, NTuple{4, Real}}=(0,0,255,255),
+    edge_thickness::Float32=Float32(1.0))
     b = Box(
         Vec3FNan,
         Vec3FNan,
@@ -112,8 +102,10 @@ function Box(callback::Function, parents::Union{Vector{NodeHandle}, Nothing})
         Vec3FNan,
         Vec3FNan,
     )
+    fcol = face_color isa UInt32 ? face_color : get_color(face_color)
+    ecol = edge_color isa UInt32 ? edge_color : get_color(edge_color)
     b.internal_corners = false
-    return add_node!(callback, b; parents = parents)
+    return add_node!(callback, b; parents = parents, draw_data = BoxDrawData(LineHandle(), UInt32(0), fcol, ecol, edge_thickness))
 end    
 
 function Box(
@@ -126,7 +118,10 @@ function Box(
     corner_6::Vec3F,
     corner_7::Vec3F,
     corner_8::Vec3F,
-    internal_corners::Bool
+    internal_corners::Bool;
+    face_color::Union{String, UInt32, NTuple{4, Real}}=(255,0,0,255),
+    edge_color::Union{String, UInt32, NTuple{4, Real}}=(0,0,255,255),
+    edge_thickness::Float32=Float32(1.0)
 )
 
     if internal_corners
@@ -141,7 +136,9 @@ function Box(
         corner_7,
         corner_8)
         b.internal_corners = true
-        return add_node!(b)
+        fcol = face_color isa UInt32 ? face_color : get_color(face_color)
+        ecol = edge_color isa UInt32 ? edge_color : get_color(edge_color)
+        return add_node!(b;draw_data = BoxDrawData(LineHandle(),UInt32(0), fcol, ecol, edge_thickness))
     end
 
     p =  [
@@ -155,7 +152,7 @@ function Box(
         add_node!(corner_8),
     ]
     
-    return Box(_box_from_corners, p)
+    return Box(_box_from_corners, p; face_color=face_color, edge_color = edge_color, edge_thickness = edge_thickness)
 
 end
 
@@ -168,7 +165,11 @@ function Box(
     corner_5::NodeHandle,
     corner_6::NodeHandle,
     corner_7::NodeHandle,
-    corner_8::NodeHandle,
+    corner_8::NodeHandle;
+
+    face_color::Union{String, UInt32, NTuple{4, Real}}=(255,0,0,255),
+    edge_color::Union{String, UInt32, NTuple{4, Real}}=(0,0,255,255),
+    edge_thickness::Float32=Float32(1.0)
 )
 
     p =  [
@@ -182,12 +183,16 @@ function Box(
         corner_8,
     ]
 
-    return Box(_box_from_corners, p) 
+    return Box(_box_from_corners, p; face_color=face_color, edge_color = edge_color, edge_thickness = edge_thickness) 
 
 end
 
-function Box(cube::NodeHandle)
-    return Box(_box_from_cube, [cube])
+function Box(cube::NodeHandle;
+    face_color::Union{String, UInt32, NTuple{4, Real}}=(255,0,0,255),
+    edge_color::Union{String, UInt32, NTuple{4, Real}}=(0,0,255,255),
+    edge_thickness::Float32=Float32(1.0))
+
+    return Box(_box_from_cube, [cube];face_color=face_color, edge_color = edge_color, edge_thickness = edge_thickness)
 end
 
 function _box_from_corners(c1, c2, c3, c4, c5, c6, c7, c8)
