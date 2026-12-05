@@ -186,7 +186,7 @@ function Box(
 
 end
 
-function Box(cube::Cube)
+function Box(cube::NodeHandle)
     return Box(_box_from_cube, [cube])
 end
 
@@ -197,18 +197,33 @@ function _box_from_corners(c1, c2, c3, c4, c5, c6, c7, c8)
 end
 
 function _box_from_cube(c)
+    up = c.up
+    right = c.right
+    fwd = cross(right, up)
+    p = c.center
+    r = c.edge_length/2
+    c1 = p+(up+fwd-right)*r
+    c2 = p+(up+fwd+right)*r
+    c3 = p+(up-fwd-right)*r
+    c4 = p+(up-fwd+right)*r
+    
+    c5 = p+(-up+fwd-right)*r
+    c6 = p+(-up+fwd+right)*r
+    c7 = p+(-up-fwd-right)*r
+    c8 = p+(-up-fwd+right)*r
+
     b = Box(
-        Vec3FNan,
-        Vec3FNan,
-        Vec3FNan,
-        Vec3FNan,
-        Vec3FNan,
-        Vec3FNan,
-        Vec3FNan,
-        Vec3FNan,
+        c1,
+        c2,
+        c3,
+        c4,
+        c5,
+        c6,
+        c7,
+        c8
     )
     b.internal_corners = false
-    return 
+    return b 
 end
 
 export Box, BoxDrawData
