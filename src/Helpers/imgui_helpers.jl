@@ -117,8 +117,7 @@ end
 function color_edit3(label::String,color::Integer)::UInt32
     c4 = unpack_color(UInt32(color))
     col = @MVector[Float32(c4[1]), Float32(c4[2]), Float32(c4[3])]
-    flags = CImGui.ImGuiColorEditFlags_NoInputs |
-            CImGui.ImGuiColorEditFlags_NoLabel
+    flags = CImGui.ImGuiColorEditFlags_NoInputs
     CImGui.ColorEdit3(label, col, flags)
     return get_color((col[1],col[2],col[3]))
 end
@@ -127,8 +126,7 @@ function color_edit4(label::String,color::Integer)::UInt32
     c4 = unpack_color(UInt32(color))
     col = @MVector[Float32(c4[1]), Float32(c4[2]), Float32(c4[3]), Float32(c4[4])]
     flags = CImGui.ImGuiColorEditFlags_NoInputs |
-        CImGui.ImGuiColorEditFlags_AlphaBar     |
-        CImGui.ImGuiColorEditFlags_NoLabel
+        CImGui.ImGuiColorEditFlags_AlphaBar
     CImGui.ColorEdit4(label, col, flags)
     return get_color((col[1], col[2], col[3], col[4]))
 end
