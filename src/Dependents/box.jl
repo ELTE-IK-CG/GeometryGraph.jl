@@ -244,7 +244,16 @@ function Box(cube::NodeHandle;
 end
 
 function _box_from_corners(c1, c2, c3, c4, c5, c6, c7, c8)
-    b = Box(c1, c2, c3, c4, c5, c6, c7, c8)
+    b = Box(
+        Vec3F(c1.x, c1.y, c1.z),
+        Vec3F(c2.x, c2.y, c2.z),
+        Vec3F(c3.x, c3.y, c3.z),
+        Vec3F(c4.x, c4.y, c4.z),
+        Vec3F(c5.x, c5.y, c5.z),
+        Vec3F(c6.x, c6.y, c6.z),
+        Vec3F(c7.x, c7.y, c7.z),
+        Vec3F(c8.x, c8.y, c8.z)
+        )
     b.internal_corners =false
     return b
 end
