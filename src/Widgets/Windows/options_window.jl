@@ -44,7 +44,7 @@ mutable struct OptionsWindow <: WindowDNA
 end
 
 _Window_(self::OptionsWindow)::Window = self._window
-getWindowName(self::OptionsWindow) = "Options"
+getWindowName(self::OptionsWindow) = "Preferences"
 
 function _render_option(name::String, subcategory::Dict{String, Any}, defaults::Dict{String, Any}, hints::Union{Dict{String, Any}, Nothing}, path::String)
     CImGui.Text(name)

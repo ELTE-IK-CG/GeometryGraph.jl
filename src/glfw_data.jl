@@ -74,6 +74,7 @@ mutable struct Inputs
     event_callbacks::SVector{8,Vector{Tuple{UInt8,Function}}}
     last_x::Cdouble
     last_y::Cdouble
+    last_scroll::Vec2D
     window::GLFWData
 
     scratch_path::String
@@ -83,6 +84,7 @@ mutable struct Inputs
     reverse_action_map::Dict{InputAction, Vector{Tuple{UInt8, Union{GLFW.Key, GLFW.MouseButton}}}}
 
     pause_key_callbacks::Bool
+    subvp_capture::Bool
 
     button_press_handlers::Dict{Cint,Vector{Tuple{UInt8,Function}}}
     button_release_handlers::Dict{Cint,Vector{Tuple{UInt8,Function}}}
@@ -92,6 +94,8 @@ mutable struct Inputs
     keys_pressed::Dict{GLFW.Key, Event}
     keys_held::Dict{GLFW.Key, Event}
     keys_released::Dict{GLFW.Key, Event}
+
+    modifiers_held::UInt8
 
     mouse_pressed::Dict{GLFW.MouseButton, Event}
     mouse_held::Dict{GLFW.MouseButton, Event}
@@ -119,11 +123,13 @@ mutable struct Inputs
             SVector{8}([Vector{Tuple{UInt8,Function}}() for _ in 1:8]), 
             0.0,
             0.0,
+            Vec2D(0,0),
             window,
             path,
             file,
             kb,
             rkb,
+            false,
             false,
             Dict{Cint, Vector{Tuple{UInt8,Function}}}(),
             Dict{Cint, Vector{Tuple{UInt8,Function}}}(),
@@ -132,6 +138,7 @@ mutable struct Inputs
             Dict{GLFW.Key, Event}(),
             Dict{GLFW.Key, Event}(),
             Dict{GLFW.Key, Event}(),
+            KEY_MOD_NONE,
             Dict{GLFW.MouseButton, Event}(),
             Dict{GLFW.MouseButton, Event}(),
             Dict{GLFW.MouseButton, Event}(),
@@ -250,7 +257,7 @@ function poll_events(::GLFWData, inputs::Inputs)::Nothing
     empty!(inputs.keys_released)
     empty!(inputs.mouse_pressed)
     empty!(inputs.mouse_released)
-
+    inputs.last_scroll = Vec2D(0,0)
     GLFW.PollEvents()
 end
 
@@ -606,7 +613,7 @@ end
 function _key_callback(window::GLFW.Window, key::GLFW.Key, scancode::Cint, action::GLFW.Action, mods::Cint, inputs::Inputs)::Nothing
     io_ptr = CImGui.GetIO()
     io = unsafe_load(io_ptr)
-    if io.WantCaptureKeyboard return nothing end
+
     event::Event = Event(
         action == GLFW.RELEASE ? KEY_UP : KEY_DOWN,
         UInt8(mods),
@@ -619,12 +626,16 @@ function _key_callback(window::GLFW.Window, key::GLFW.Key, scancode::Cint, actio
     if event.type == KEY_UP
         delete!(inputs.keys_held, key)
         inputs.keys_released[key] = event
+        inputs.modifiers_held &= ~event.key_mod
     else
         if !haskey(inputs.keys_held, key)
             inputs.keys_pressed[key] = event
         end
         inputs.keys_held[key] = event
+        inputs.modifiers_held |= event.key_mod
     end
+
+    if io.WantCaptureKeyboard || inputs.subvp_capture return nothing end
 
     if inputs.pause_key_callbacks
         return
@@ -636,7 +647,9 @@ end
 function _mouse_move_callback(w::GLFWData, window::GLFW.Window, xpos::Cdouble, ypos::Cdouble, inputs::Inputs)::Nothing
     io_ptr = CImGui.GetIO()
     io = unsafe_load(io_ptr)
-    if io.WantCaptureMouse return nothing end
+    
+    if io.WantCaptureMouse || inputs.subvp_capture return nothing end
+    
     ypos = Cdouble(w.height) - ypos
     event::Event = Event(
         MOUSE_MOVE,
@@ -655,7 +668,7 @@ end
 function _mouse_button_callback(window::GLFW.Window, button::GLFW.MouseButton, action::GLFW.Action, mods::Cint, inputs::Inputs)::Nothing
     io_ptr = CImGui.GetIO()
     io = unsafe_load(io_ptr)
-    if io.WantCaptureMouse return nothing end
+    
     type = action == GLFW.PRESS ? MOUSE_BUTTON_DOWN : MOUSE_BUTTON_UP
 
     event::Event = Event(
@@ -676,7 +689,8 @@ function _mouse_button_callback(window::GLFW.Window, button::GLFW.MouseButton, a
         end
         inputs.mouse_held[button] = event
     end
-
+    
+    if io.WantCaptureMouse || inputs.subvp_capture return nothing end
 
     if inputs.pause_key_callbacks
         return
@@ -686,9 +700,12 @@ function _mouse_button_callback(window::GLFW.Window, button::GLFW.MouseButton, a
 end
 
 function _scroll_callback(window::GLFW.Window, xoffset::Cdouble, yoffset::Cdouble, inputs::Inputs)::Nothing
+
+    inputs.last_scroll = Vec2D(xoffset, yoffset)
+
     io_ptr = CImGui.GetIO()
     io = unsafe_load(io_ptr)
-    if io.WantCaptureMouse return nothing end
+    if io.WantCaptureMouse || inputs.subvp_capture return nothing end
     event::Event = Event(
         MOUSE_WHEEL,
         0x00,
