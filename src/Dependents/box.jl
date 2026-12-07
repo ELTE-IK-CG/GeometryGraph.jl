@@ -88,12 +88,12 @@ function render_node(b::Box, dd::BoxDrawData, renderers::Dict{DataType, Renderer
     tri_renderer::TriangleRenderer = renderers[TriangleRenderer]
     l_renderer::LineRenderer = renderers[LineRenderer]
     tris = @SVector Vec3F[
-        b.ufl, b.ufr, b.ubl, b.ufr, b.ubr, b.ubl,
-        b.dfl, b.dbl, b.dfr, b.dfr, b.dbl, b.dbr,
-        b.ufl, b.dfl, b.dfr, b.ufl, b.dfr, b.ufr,
-        b.ubl, b.dbr, b.dbl, b.ubl, b.ubr, b.dbr,
-        b.ubl, b.dbl, b.dfl, b.ubl, b.dfl, b.ufl,
-        b.ubr, b.dfr, b.dbr, b.ubr, b.ufr, b.dfr
+        b.ufl, b.ubl, b.ufr, b.ufr, b.ubl, b.ubr,
+        b.dfl, b.dfr, b.dbl, b.dfr, b.dbr, b.dbl,
+        b.ufl, b.dfr, b.dfl, b.ufl, b.ufr, b.dfr,
+        b.ubl, b.dbl, b.dbr, b.ubl, b.dbr, b.ubr,
+        b.ubl, b.dfl, b.dbl, b.ubl, b.ufl, b.dfl,
+        b.ubr, b.dbr, b.dfr, b.ubr, b.dfr, b.ufr,
 
     ]
     lines = @SVector Vec3F[
@@ -264,15 +264,15 @@ function _box_from_cube(c)
     fwd = cross(right, up)
     p = c.center
     r = c.edge_length/2
-    ufl = p+(up+fwd-right)*r
-    ufr = p+(up+fwd+right)*r
-    ubr = p+(up-fwd+right)*r
-    ubl = p+(up-fwd-right)*r
+    ufl = p+(-up-fwd+right)*r
+    ufr = p+(-up-fwd-right)*r
+    ubr = p+(-up+fwd-right)*r
+    ubl = p+(-up+fwd+right)*r
     
-    dfl = p+(-up+fwd-right)*r
-    dfr = p+(-up+fwd+right)*r
-    dbr = p+(-up-fwd+right)*r
-    dbl = p+(-up-fwd-right)*r
+    dfl = p+(up-fwd+right)*r
+    dfr =  p+(up-fwd-right)*r
+    dbr = p+(up+fwd-right)*r
+    dbl = p+(up+fwd+right)*r
 
     b = Box(
         ufl,
