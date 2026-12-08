@@ -49,9 +49,9 @@ mutable struct ImGuiData <: ImGuiDNA
 
         coordinatesWidget = CoordinatesWidget(app._opengl._renderers[GizmoRenderer]::GizmoRenderer)
         push!(widgets,coordinatesWidget)
-        
-        self = new(textFont,iconFont,#=pool,dependents,=#widgets,dock,coordinatesWidget)
 
+        self = new(textFont,iconFont,#=pool,dependents,=#widgets,dock,coordinatesWidget)
+        on_setting_changed((v) -> CImGui.GetStyle().FontScaleDpi = v, "Graphics/Display/UI Scale")
         resize!(self,glfwD)
         return self
     end

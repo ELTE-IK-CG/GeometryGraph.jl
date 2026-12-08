@@ -21,7 +21,7 @@ function default_settings()::Dict{String,Any}
                     "Limit Framerate" => false,
                     "Max FPS" => 60
                 ),
-                
+                "UI Scale" => 1.0,
                 "Background color" => UInt32(0xFFFFFFFF),
                 "Infinite AABB" => Dict{String, Any}(
                     "Minimum" => Vec3D(-10.0,-10.0,-10.0),
@@ -65,7 +65,7 @@ function settings_hints()::Dict{String, Any}
                     "Max FPS" => PropertyHintSlider(10.0, 144.0),
                     "Limit Framerate"=> nothing
                 ),
-                
+                "UI Scale" => PropertyHintSlider(.5,2),
                 "Background color" => PropertyHintColor(false),
                 "Gizmo" => Dict{String, Any}(
                     "Length" => PropertyHintSlider(0.0, 10.0),
