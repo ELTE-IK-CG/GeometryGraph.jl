@@ -35,13 +35,13 @@ function format_float(buff::CStrBuf, x::Real,n::Integer)
     return buff
 end
 
-function render(self::CoordinatesWidget, app::AppDNA)
+function render(self::CoordinatesWidget, app::AppDNA, scale::Float32)
     imgui = getImGui(app)
 
     if (self._gizmo.axes > 0)
-        CImGui.SetNextWindowPos((self._posX,self._posY))
-        CImGui.SetNextWindowSize((self._width,self._height))
-
+        CImGui.SetNextWindowPos((self._posX,Int64(ceil(self._posY-6-self._height*scale))))
+        CImGui.SetNextWindowSize((6+self._width*scale,6+self._height*scale))
+        
         CImGui.PushStyleVar(CImGui.ImGuiStyleVar_WindowRounding,5.0)
         CImGui.PushStyleVar(CImGui.ImGuiStyleVar_WindowPadding,(self._padding,self._padding))
 
@@ -69,7 +69,7 @@ end
 
 function resize!(self::CoordinatesWidget,x::Int,y::Int)
     self._posX = 10
-    self._posY = y - 40
+    self._posY = y - 20
 
     plusDigits = 0
     plusDigits += floor(Int, log10(max(1.0, abs(self._gizmo.position[1]))))
