@@ -130,6 +130,11 @@ function renderContent(self::MainWindow, app::AppDNA)
         return
     end
 
+    if hovered && !focused && !(self.mouse_left || self.mouse_right || self.mouse_middle)
+        focused = true
+        CImGui.FocusItem()
+    end
+
     self.last_focused = focused
     if (focused && hovered) || self.mouse_left || self.mouse_right || self.mouse_middle
         screen_mouse = Vec2D(rel_mouse.x + app._glfw.width - rect.x, app._glfw.height - rel_mouse.y)
