@@ -4,6 +4,7 @@ mutable struct MainWindow <: WindowDNA
     window_pos::CImGui.ImVec2
     last_open::Bool
     tex::Union{Nothing, Texture2D}
+    pixel_buf::Union{Nothing,Vector{Vec3F}}
     mouse_pos::CImGui.ImVec2
     last_mouse_pos::CImGui.ImVec2
     mouse_left::Bool
@@ -11,7 +12,7 @@ mutable struct MainWindow <: WindowDNA
     mouse_middle::Bool
     last_focused::Bool
     function MainWindow()
-        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, nothing, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, false, false)
+        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, nothing, nothing, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, false, false)
         return self
     end
 end
@@ -31,6 +32,7 @@ function render(self::MainWindow, app::AppDNA)
     if (isVisible(self))
         if !self.last_open
             self.tex = Texture2D(self.window_size.x, self.window_size.y, GL_RGB, GL_RGB, GL_FLOAT)
+            self.pixel_buf = zeros(Vec3F, Int(self.window_size.x) * Int(self.window_size.y))
             app._opengl._subvp_open = true
             _updateScene!(app)
         end
@@ -93,11 +95,12 @@ function renderContent(self::MainWindow, app::AppDNA)
         self.window_size = rect
         app._subvp_dimensions = rect
         resize!(self.tex, Int(rect.x), Int(rect.y))
+        self.pixel_buf = zeros(Vec3F, Int(rect.x) * Int(rect.y))
         subvp_resize = true
     end
 
     screen_size = Vec2T{Int32}(Int32(rect.x), Int32(rect.y))
-    image = screen_capture(app._opengl, app._cam, app._hovered, true, screen_size, false, false)
+    image = screen_capture(app._opengl, self.pixel_buf, app._cam, app._hovered, screen_size, true, false, false)
     upload!(self.tex, image[1])
 
     CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
