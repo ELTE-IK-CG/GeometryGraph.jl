@@ -486,8 +486,6 @@ function update!(self::OpenGLData,cam::Camera,scene_change::Bool,hovered::UInt32
 end
 
 function screen_capture(self::OpenGLData, pixel_buf::Vector{Vec3F}, cam::Camera, hovered::UInt32, size::Vec2T{Int32}, include_gizmo::Bool = false, autoclear::Bool = true, force_update::Bool = true)::Tuple{Vector{Vec3F}, Int32, Int32}
-    
-
     @assert size.x <= self._width && size.y <= self._height "Captured area does not fit screen"
 
     if force_update
@@ -513,8 +511,8 @@ function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, size::Un
         zeros(Vec3F, size.x * size.y),
         cam,
         hovered,
-        include_gizmo,
         size,
+        include_gizmo,
         autoclear,
         force_update
     )
