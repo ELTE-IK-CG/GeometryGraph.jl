@@ -25,7 +25,7 @@ mutable struct ImGuiData <: ImGuiDNA
 
         CImGui.StyleColorsDark()
         io = CImGui.GetIO()
-
+        io.ConfigDpiScaleFonts = true
         io.ConfigFlags = unsafe_load(io.ConfigFlags) | Int32(CImGui.ImGuiConfigFlags_DockingEnable)
         
         CImGui.ImGui_ImplGlfw_InitForOpenGL(glfwD._window.handle, true)
@@ -49,9 +49,9 @@ mutable struct ImGuiData <: ImGuiDNA
 
         coordinatesWidget = CoordinatesWidget(app._opengl._renderers[GizmoRenderer]::GizmoRenderer)
         push!(widgets,coordinatesWidget)
-        
-        self = new(textFont,iconFont,#=pool,dependents,=#widgets,dock,coordinatesWidget)
 
+        self = new(textFont,iconFont,#=pool,dependents,=#widgets,dock,coordinatesWidget)
+        on_setting_changed((v) -> CImGui.GetStyle().FontScaleMain = v, "Graphics/Display/UI Scale")
         resize!(self,glfwD)
         return self
     end
@@ -63,10 +63,10 @@ function render!(self::ImGuiData,app::AppDNA)
     CImGui.ImGui_ImplGlfw_NewFrame()
     CImGui.NewFrame()
     CImGui.DockSpaceOverViewport(0, CImGui.GetMainViewport(), CImGui.ImGuiDockNodeFlags_PassthruCentralNode)
-
+    scale = unsafe_load(CImGui.GetStyle().FontScaleMain) * unsafe_load(CImGui.GetStyle().FontScaleDpi)
     render(self._dock, app)
     for widget in self._widgets
-        render(widget,app)
+        render(widget,app, scale)
     end
 
     CImGui.Render()
