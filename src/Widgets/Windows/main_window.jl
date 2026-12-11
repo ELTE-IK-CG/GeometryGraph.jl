@@ -95,7 +95,9 @@ function renderContent(self::MainWindow, app::AppDNA)
         self.window_size = rect
         app._subvp_dimensions = rect
         resize!(self.tex, Int(rect.x), Int(rect.y))
-        self.pixel_buf = zeros(Vec3F, Int(rect.x) * Int(rect.y))
+        if Int(rect.x*rect.y) > length(self.pixel_buf)
+            self.pixel_buf = zeros(Vec3F, Int(rect.x) * Int(rect.y))
+        end
         subvp_resize = true
     end
 
