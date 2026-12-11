@@ -524,6 +524,21 @@ function clear_after_screenshot(self::OpenGLData, cam::Camera, hovered::UInt32)
     blit_scene!(self, cam, hovered)
 end
 
+function blit_to_subvp(self::OpenGLData, subvp_fbo::FrameBuffer, size::Vec2T{Int32})
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0)
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, subvp_fbo._id)
+    glBlitNamedFramebuffer(
+        0, subvp_fbo._id,
+        self._width - size.x, self._height - size.y,
+        self._width, self._height,
+        0, 0,
+        size.x, size.y,
+        GL_COLOR_BUFFER_BIT, GL_NEAREST
+        )
+    glBindFramebuffer(GL_FRAMEBUFFER, 0)
+end
+
+
 function destroy!(self::OpenGLData)
     destroy!(self._pipeline_loader)
     destroy!(self._renderers)

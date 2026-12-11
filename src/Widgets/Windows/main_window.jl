@@ -3,16 +3,18 @@ mutable struct MainWindow <: WindowDNA
     window_size::Vec2F
     window_pos::CImGui.ImVec2
     last_open::Bool
-    tex::Union{Nothing, Texture2D}
-    pixel_buf::Union{Nothing,Vector{Vec3F}}
+    tex::Texture2D
+    pixel_buf::FrameBuffer
     mouse_pos::CImGui.ImVec2
     last_mouse_pos::CImGui.ImVec2
     mouse_left::Bool
     mouse_right::Bool
     mouse_middle::Bool
     last_focused::Bool
-    function MainWindow()
-        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, nothing, nothing, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, false, false)
+    function MainWindow(app::AppDNA)
+        tex = Texture2D(app._glfw.width, app._glfw.height, GL_RGB, GL_RGB, GL_FLOAT)
+        fb = FrameBuffer([(GL_COLOR_ATTACHMENT0, tex)])
+        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, tex, fb, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, false, false)
         return self
     end
 end
@@ -31,8 +33,7 @@ getWindowName(self::MainWindow) = "Subviewport"
 function render(self::MainWindow, app::AppDNA)
     if (isVisible(self))
         if !self.last_open
-            self.tex = Texture2D(self.window_size.x, self.window_size.y, GL_RGB, GL_RGB, GL_FLOAT)
-            self.pixel_buf = zeros(Vec3F, Int(self.window_size.x) * Int(self.window_size.y))
+            resize!(self.tex, Int(self.window_size.x), Int(self.window_size.y))
             app._opengl._subvp_open = true
             _updateScene!(app)
         end
@@ -50,8 +51,6 @@ function render(self::MainWindow, app::AppDNA)
         setVisible(self,isVisible_Ref[])
     elseif self.last_open
         self.last_open = false
-        destroy!(self.tex)
-        self.tex = nothing
         app._inputs.subvp_capture = false
         app._opengl._subvp_open = false
         _updateScene!(app)
@@ -95,15 +94,11 @@ function renderContent(self::MainWindow, app::AppDNA)
         self.window_size = rect
         app._subvp_dimensions = rect
         resize!(self.tex, Int(rect.x), Int(rect.y))
-        if Int(rect.x*rect.y) > length(self.pixel_buf)
-            self.pixel_buf = zeros(Vec3F, Int(rect.x) * Int(rect.y))
-        end
         subvp_resize = true
     end
 
     screen_size = Vec2T{Int32}(Int32(rect.x), Int32(rect.y))
-    image = screen_capture(app._opengl, self.pixel_buf, app._cam, app._hovered, screen_size, true, false, false)
-    upload!(self.tex, image[1])
+    blit_to_subvp(app._opengl, self.pixel_buf, screen_size)
 
     CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
     CImGui.ImageButton("screen",CImGui.ImTextureRef(UInt64(self.tex._id)), (rect.x, rect.y), CImGui.ImVec2(0,1), CImGui.ImVec2(1,0))
