@@ -44,7 +44,7 @@ mutable struct ImGuiData <: ImGuiDNA
         add!(dock,PerformanceWindow())
         add!(dock,PropertyWindow(graph,openglD._renderers))
         add!(dock,FrameTime())
-        add!(dock, MainWindow())
+        add!(dock, MainWindow(app))
         dock._options_window = OptionsWindow()
 
         coordinatesWidget = CoordinatesWidget(app._opengl._renderers[GizmoRenderer]::GizmoRenderer)
