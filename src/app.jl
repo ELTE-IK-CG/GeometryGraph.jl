@@ -291,7 +291,7 @@ end
 function save_image(self::App)
     try
         size::Vec2T{Int32} = Vec2T{Int32}(self._subvp_dimensions.x, self._subvp_dimensions.y)
-        pixel_buf = screen_capture(self._opengl, self._cam, UInt32(0), false, self._opengl._subvp_open ? size : nothing)
+        pixel_buf = screen_capture(self._opengl, self._cam, UInt32(0), self._opengl._subvp_open ? size : nothing, false)
         path = Base.invokelatest(_save_screenshot, _load_lazy_io(), pixel_buf, self._last_saved_path)::String
         if !isempty(path)
             self._last_saved_path = path

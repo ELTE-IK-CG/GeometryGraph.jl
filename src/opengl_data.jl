@@ -485,11 +485,7 @@ function update!(self::OpenGLData,cam::Camera,scene_change::Bool,hovered::UInt32
     end_cpu(self._profiler, self._cpu_stopwatch)
 end
 
-function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_gizmo::Bool = false, size::Union{Nothing, Vec2T{Int32}} = nothing, autoclear::Bool = true, force_update::Bool = true)::Tuple{Vector{Vec3F}, Int32, Int32}
-    if size === nothing
-        size = Vec2T{Int32}(self._width, self._height)
-    end
-
+function screen_capture(self::OpenGLData, pixel_buf::Vector{Vec3F}, cam::Camera, hovered::UInt32, size::Vec2T{Int32}, include_gizmo::Bool = false, autoclear::Bool = true, force_update::Bool = true)::Tuple{Vector{Vec3F}, Int32, Int32}
     @assert size.x <= self._width && size.y <= self._height "Captured area does not fit screen"
 
     if force_update
@@ -497,7 +493,6 @@ function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_
     end
     blit_scene!(self,cam,hovered)
 
-    pixel_buf = zeros(Vec3F, size.x * size.y)
     glReadnPixels(self._width - size.x, self._height - size.y, size.x, size.y, GL_RGB, GL_FLOAT, sizeof(pixel_buf), pixel_buf)
     glFinish()
 
@@ -507,10 +502,42 @@ function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, include_
     return (pixel_buf, size.x, size.y)
 end
 
+function screen_capture(self::OpenGLData, cam::Camera, hovered::UInt32, size::Union{Nothing, Vec2T{Int32}} = nothing, include_gizmo::Bool = false, autoclear::Bool = true, force_update::Bool = true)::Tuple{Vector{Vec3F}, Int32, Int32}
+    if size === nothing
+        size = Vec2T{Int32}(self._width, self._height)
+    end
+    return screen_capture(
+        self, 
+        zeros(Vec3F, size.x * size.y),
+        cam,
+        hovered,
+        size,
+        include_gizmo,
+        autoclear,
+        force_update
+    )
+end
+
+
 function clear_after_screenshot(self::OpenGLData, cam::Camera, hovered::UInt32)
     render_scene!(self, cam)
     blit_scene!(self, cam, hovered)
 end
+
+function blit_to_subvp(self::OpenGLData, subvp_fbo::FrameBuffer, size::Vec2T{Int32})
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0)
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, subvp_fbo._id)
+    glBlitNamedFramebuffer(
+        0, subvp_fbo._id,
+        self._width - size.x, self._height - size.y,
+        self._width, self._height,
+        0, 0,
+        size.x, size.y,
+        GL_COLOR_BUFFER_BIT, GL_NEAREST
+        )
+    glBindFramebuffer(GL_FRAMEBUFFER, 0)
+end
+
 
 function destroy!(self::OpenGLData)
     destroy!(self._pipeline_loader)
