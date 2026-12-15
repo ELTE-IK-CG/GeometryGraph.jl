@@ -11,10 +11,11 @@ mutable struct MainWindow <: WindowDNA
     mouse_right::Bool
     mouse_middle::Bool
     last_focused::Bool
-    function MainWindow(app::AppDNA)
+    coord_widget::ImGuiWidgetDNA
+    function MainWindow(app::AppDNA, coord_widget::ImGuiWidgetDNA)
         tex = Texture2D(app._glfw.width, app._glfw.height, GL_RGB, GL_RGB, GL_FLOAT)
         fb = FrameBuffer([(GL_COLOR_ATTACHMENT0, tex)])
-        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, tex, fb, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, false, false)
+        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, tex, fb, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, false, false, coord_widget)
         return self
     end
 end
@@ -34,7 +35,11 @@ function render(self::MainWindow, app::AppDNA)
     if (isVisible(self))
         if !self.last_open
             resize!(self.tex, Int(self.window_size.x), Int(self.window_size.y))
+            self.coord_widget._anchor = Vec2F(
+                (self.window_pos.x)/app._glfw.s_width,
+                (self.window_pos.y+self.window_size.y)/app._glfw.s_height)
             app._opengl._subvp_open = true
+            resize!(self.coord_widget, Int(app._glfw.s_width), Int(app._glfw.s_height))
             _updateScene!(app)
         end
         self.last_open =true
@@ -42,7 +47,7 @@ function render(self::MainWindow, app::AppDNA)
         
         isVisible_Ref = Ref(isVisible(self))
 
-        CImGui.Begin(getWindowName(self),isVisible_Ref, CImGui.ImGuiWindowFlags_NoScrollbar)
+        CImGui.Begin(getWindowName(self),isVisible_Ref, CImGui.ImGuiWindowFlags_NoScrollbar | CImGui.ImGuiWindowFlags_NoBringToFrontOnFocus)
 
         renderContent(self, app)
 
@@ -53,6 +58,8 @@ function render(self::MainWindow, app::AppDNA)
         self.last_open = false
         app._inputs.subvp_capture = false
         app._opengl._subvp_open = false
+        self.coord_widget._anchor = Vec2F(0,1)
+        resize!(self.coord_widget, Int(app._glfw.s_width), Int(app._glfw.s_height))
         _updateScene!(app)
     end
 end
@@ -113,6 +120,11 @@ function renderContent(self::MainWindow, app::AppDNA)
     end
 
     if subvp_resize
+        self.coord_widget._anchor = Vec2F(
+                (self.window_pos.x)/app._glfw.s_width,
+                (self.window_pos.y+self.window_size.y)/app._glfw.s_height)
+        resize!(self.coord_widget, Int(app._glfw.s_width), Int(app._glfw.s_height))
+        _updateScene!(app)
         return
     end
 
