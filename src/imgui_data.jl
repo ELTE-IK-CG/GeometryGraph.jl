@@ -39,16 +39,18 @@ mutable struct ImGuiData <: ImGuiDNA
         widgets = Vector{ImGuiWidgetDNA}()
         dock = Dock()
 
+        coordinatesWidget = CoordinatesWidget(app._opengl._renderers[GizmoRenderer]::GizmoRenderer)
+        push!(widgets,coordinatesWidget)
+
         add!(dock,GuiDependentsWindow(graph))
         add!(dock,Console())
         add!(dock,PerformanceWindow())
         add!(dock,PropertyWindow(graph,openglD._renderers))
         add!(dock,FrameTime())
-        add!(dock, MainWindow(app))
+        add!(dock, MainWindow(app, coordinatesWidget))
         dock._options_window = OptionsWindow()
 
-        coordinatesWidget = CoordinatesWidget(app._opengl._renderers[GizmoRenderer]::GizmoRenderer)
-        push!(widgets,coordinatesWidget)
+        
 
         self = new(textFont,iconFont,#=pool,dependents,=#widgets,dock,coordinatesWidget)
         on_setting_changed((v) -> CImGui.GetStyle().FontScaleMain = v, "Graphics/Display/UI Scale")
