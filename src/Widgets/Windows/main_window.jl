@@ -15,6 +15,7 @@ mutable struct MainWindow <: WindowDNA
         tex = Texture2D(app._glfw.width, app._glfw.height, GL_RGB, GL_RGB, GL_FLOAT)
         fb = FrameBuffer([(GL_COLOR_ATTACHMENT0, tex)])
         self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, tex, fb, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, false, false)
+        app._opengl._subvp_id = self.pixel_buf._id
         return self
     end
 end
@@ -33,7 +34,7 @@ getWindowName(self::MainWindow) = "Subviewport"
 function render(self::MainWindow, app::AppDNA)
     if (isVisible(self))
         if !self.last_open
-            resize!(self.tex, Int(self.window_size.x), Int(self.window_size.y))
+            self.window_size = Vec2F(0.0)
             app._opengl._subvp_open = true
             _updateScene!(app)
         end
@@ -53,6 +54,9 @@ function render(self::MainWindow, app::AppDNA)
         self.last_open = false
         app._inputs.subvp_capture = false
         app._opengl._subvp_open = false
+        resize!(app._opengl, Int(app._glfw.width), Int(app._glfw.height))
+        app._cam.aspect = app._glfw.width / app._glfw.height
+        calculate_projection_matrix!(app._cam)
         _updateScene!(app)
     end
 end
@@ -94,11 +98,15 @@ function renderContent(self::MainWindow, app::AppDNA)
         self.window_size = rect
         app._subvp_dimensions = rect
         resize!(self.tex, Int(rect.x), Int(rect.y))
+        resize!(app._opengl, Int(rect.x), Int(rect.y))
+        app._cam.aspect = rect.x / rect.y
+        calculate_matrices!(app._cam)
+        #calculate_projection_matrix!(app._cam)
         subvp_resize = true
     end
 
     screen_size = Vec2T{Int32}(Int32(rect.x), Int32(rect.y))
-    blit_to_subvp(app._opengl, self.pixel_buf, screen_size)
+    #blit_to_subvp(app._opengl, self.pixel_buf, screen_size)
 
     CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
     CImGui.ImageButton("screen",CImGui.ImTextureRef(UInt64(self.tex._id)), (rect.x, rect.y), CImGui.ImVec2(0,1), CImGui.ImVec2(1,0))

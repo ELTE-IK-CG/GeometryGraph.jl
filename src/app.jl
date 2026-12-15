@@ -93,9 +93,9 @@ end
 
 function resize!(self::App, width::Cint, height::Cint)::Bool
     resize!(self._glfw, width, height)
-    resize!(self._opengl, self._glfw)
-    self._cam.aspect = self._glfw.width / self._glfw.height
-    calculate_projection_matrix!(self._cam)
+    #resize!(self._opengl, self._glfw)
+    
+    
     return false
 end
 

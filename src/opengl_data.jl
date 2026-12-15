@@ -86,7 +86,7 @@ mutable struct OpenGLData
     _height::Int32
 
     _subvp_open::Bool
-
+    _subvp_id::GLuint
     function OpenGLData(window::GLFWData,asset_watcher::Union{Nothing,AssetWatcher})
         c_debug_callback = @cfunction(debug_callback, Nothing, 
                                  (GLenum, GLenum, GLuint, GLenum, GLsizei, Ptr{GLchar}, Ptr{Cvoid}))
@@ -211,7 +211,7 @@ mutable struct OpenGLData
             opaqueFBO,behindOpaqueFBO,transparentFBO,
             ubo,ubo_aabb,pixel_buffer_dist,pixel_buffer_col,pixel_buffer_id,empty_vao,
             Vec3F(0.73,0.73,0.73),
-            last_vp,max_wg_count,max_shader_storage_block_size, window.width, window.height, false)
+            last_vp,max_wg_count,max_shader_storage_block_size, window.width, window.height, false, 0)
 
         return self
     end
@@ -249,7 +249,7 @@ function glCheckErrors(::OpenGLData)
 end
 
 function resize!(self::OpenGLData, width::Int64, height::Int64)
-    glViewport(0,0,width, height)
+    #glViewport(0,0,width, height)
     self._width = width
     self._height = height
     resize!(self._rgbaTexture,width,height)
@@ -285,6 +285,9 @@ end
 function _predraw(self::OpenGLData,cam::Camera)::Nothing
     # Clear opaque
     activate(self._opaqueFBO)
+  
+    while glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE
+    end
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
     clear_value = SVector{4, UInt32}(0, 0, 0, 0)
     glClearBufferuiv(GL_COLOR, 1, clear_value)
@@ -419,16 +422,20 @@ end
 
 function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
     glDisable(GL_DEPTH_TEST)
+
     glBindFramebuffer(GL_FRAMEBUFFER, 0)
     glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
+
+    glBindFramebuffer(GL_FRAMEBUFFER, self._subvp_open ? self._subvp_id : 0)
+    glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
     
-    
+
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
     w = GLint(self._width)
     h = GLint(self._height)
-    blit_to_screen(self._opaqueFBO, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, w, h)
+    blit_to_screen(self._opaqueFBO, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, w, h, self._subvp_open ? self._subvp_id : GLuint(0))
 
 
     activate(self._empty_VAO)
