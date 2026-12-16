@@ -89,7 +89,7 @@ end
 function renderContent(self::MainWindow, app::AppDNA)
     subvp_resize = false
     rect = CImGui.GetContentRegionAvail()
-    rect = Vec2T{Float32}(min(rect.x, Float32(app._opengl._width)), min(rect.y, Float32(app._opengl._height)))
+    rect = Vec2T{Float32}(min(rect.x, Float32(app._glfw.width)), min(rect.y, Float32(app._glfw.height)))
     if self.window_size != rect
         self.window_size = rect
         app._subvp_dimensions = rect
@@ -104,9 +104,11 @@ function renderContent(self::MainWindow, app::AppDNA)
     screen_size = Vec2T{Int32}(Int32(rect.x), Int32(rect.y))
     #blit_to_subvp(app._opengl, self.pixel_buf, screen_size)
 
-    CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
-    CImGui.ImageButton("screen",CImGui.ImTextureRef(UInt64(self.tex._id)), (rect.x, rect.y), CImGui.ImVec2(0,1), CImGui.ImVec2(1,0))
-    CImGui.PopStyleVar()
+    if !subvp_resize
+        CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
+        CImGui.ImageButton("screen",CImGui.ImTextureRef(UInt64(self.tex._id)), (rect.x, rect.y), CImGui.ImVec2(0,1), CImGui.ImVec2(1,0))
+        CImGui.PopStyleVar()
+    end
 
     abs_mouse = CImGui.GetMousePos()
     abs_window = CImGui.GetItemRectMin()

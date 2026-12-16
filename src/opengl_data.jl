@@ -249,7 +249,7 @@ function glCheckErrors(::OpenGLData)
 end
 
 function resize!(self::OpenGLData, width::Int64, height::Int64)
-    #glViewport(0,0,width, height)
+    glViewport(0,0,width, height)
     self._width = width
     self._height = height
     resize!(self._rgbaTexture,width,height)
@@ -285,9 +285,6 @@ end
 function _predraw(self::OpenGLData,cam::Camera)::Nothing
     # Clear opaque
     activate(self._opaqueFBO)
-  
-    while glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE
-    end
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
     clear_value = SVector{4, UInt32}(0, 0, 0, 0)
     glClearBufferuiv(GL_COLOR, 1, clear_value)
@@ -426,8 +423,8 @@ function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
     glBindFramebuffer(GL_FRAMEBUFFER, 0)
     glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
 
-    glBindFramebuffer(GL_FRAMEBUFFER, self._subvp_open ? self._subvp_id : 0)
-    glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
+    # glBindFramebuffer(GL_FRAMEBUFFER, self._subvp_open ? self._subvp_id : 0)
+    # glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
     
 
     glEnable(GL_BLEND)
@@ -443,12 +440,21 @@ function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
     activate(self._grid)
 
     activate(self._depthstencilTexture,GL_TEXTURE0)
+
+    
+
     glDrawArrays(GL_TRIANGLES,0,3)
 
     if (hovered > 3)
         activate(self._highlighter)
         activate(self._idTexture,GL_TEXTURE0)
         glDrawArrays(GL_TRIANGLES,0,3)
+    end
+
+    if self._subvp_open
+        glBindFramebuffer(GL_FRAMEBUFFER, self._subvp_id)
+        glDrawArrays(GL_TRIANGLES,0,3)
+        glBindFramebuffer(GL_FRAMEBUFFER, 0)
     end
 
     glEnable(GL_DEPTH_TEST)
@@ -531,15 +537,15 @@ function clear_after_screenshot(self::OpenGLData, cam::Camera, hovered::UInt32)
     blit_scene!(self, cam, hovered)
 end
 
-function blit_to_subvp(self::OpenGLData, subvp_fbo::FrameBuffer, size::Vec2T{Int32})
+function blit_to_subvp(self::OpenGLData, subvp_fbo::GLuint)
     glBindFramebuffer(GL_READ_FRAMEBUFFER, 0)
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, subvp_fbo._id)
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, subvp_fbo)
     glBlitNamedFramebuffer(
-        0, subvp_fbo._id,
-        self._width - size.x, self._height - size.y,
+        0, subvp_fbo,
+        0, 0,
         self._width, self._height,
         0, 0,
-        size.x, size.y,
+        self._width, self._height,
         GL_COLOR_BUFFER_BIT, GL_NEAREST
         )
     glBindFramebuffer(GL_FRAMEBUFFER, 0)
