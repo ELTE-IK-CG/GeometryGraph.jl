@@ -5,7 +5,7 @@ mutable struct CoordinatesWidget <: ImGuiWidgetDNA
 
     _posX::Int
     _posY::Int
-    
+    _anchor::Vec2F
     _width::Int
     _height::Int
 
@@ -14,7 +14,7 @@ mutable struct CoordinatesWidget <: ImGuiWidgetDNA
     _buffer::CStrBuf
 
     function CoordinatesWidget(gizmo::GizmoRenderer)
-        new(ImGuiWidget(),gizmo,0,0,0,0,0,CStrBuf())
+        new(ImGuiWidget(),gizmo,0,0,Vec2F(0,1),0,0,0,CStrBuf())
     end
 end
 
@@ -68,8 +68,8 @@ function render(self::CoordinatesWidget, app::AppDNA, scale::Float32)
 end
 
 function resize!(self::CoordinatesWidget,x::Int,y::Int)
-    self._posX = 10
-    self._posY = y - 20
+    self._posX = round(self._anchor.x*x)+10
+    self._posY = round(self._anchor.y*y) - 20
 
     plusDigits = 0
     plusDigits += floor(Int, log10(max(1.0, abs(self._gizmo.position[1]))))
