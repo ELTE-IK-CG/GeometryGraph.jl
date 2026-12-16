@@ -148,7 +148,7 @@ function renderContent(self::MainWindow, app::AppDNA)
 
     self.last_focused = focused
     if (focused && hovered) || self.mouse_left || self.mouse_right || self.mouse_middle
-        screen_mouse = Vec2D(rel_mouse.x + app._glfw.width - rect.x, app._glfw.height - rel_mouse.y)
+        screen_mouse = Vec2D(rel_mouse.x, app._opengl._height - rel_mouse.y)
         app._inputs.subvp_capture = true
         if self.mouse_pos != screen_mouse
             self.last_mouse_pos = CImGui.ImVec2(self.mouse_pos.x,self.mouse_pos.y)

@@ -453,7 +453,18 @@ function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
 
     if self._subvp_open
         glBindFramebuffer(GL_FRAMEBUFFER, self._subvp_id)
+        activate(self._empty_VAO)
+
+        activate(self._grid)
+
+        activate(self._depthstencilTexture,GL_TEXTURE0)
         glDrawArrays(GL_TRIANGLES,0,3)
+
+        if (hovered > 3)
+            activate(self._highlighter)
+            activate(self._idTexture,GL_TEXTURE0)
+            glDrawArrays(GL_TRIANGLES,0,3)
+        end
         glBindFramebuffer(GL_FRAMEBUFFER, 0)
     end
 
