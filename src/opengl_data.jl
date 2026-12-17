@@ -436,45 +436,38 @@ function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0)
     glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
-
-    # glBindFramebuffer(GL_FRAMEBUFFER, self._subvp_open ? self._subvp_id : 0)
-    # glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
     
-
-    glEnable(GL_BLEND)
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-
-    w = GLint(self._width)
-    h = GLint(self._height)
-    blit_to_screen(self._opaqueFBO, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, w, h, self._subvp_open ? self._subvp_id : GLuint(0))
-
     if self._subvp_open
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+        w = GLint(self._width)
+        h = GLint(self._height)
+        blit_to_screen(self._opaqueFBO, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, w, h, self._subvp_id)
+
         glBindFramebuffer(GL_FRAMEBUFFER, self._subvp_id)
-    end
+        
+        activate(self._empty_VAO)
 
+        activate(self._grid)
 
-    activate(self._empty_VAO)
+        activate(self._depthstencilTexture,GL_TEXTURE0)
 
-    activate(self._grid)
-
-    activate(self._depthstencilTexture,GL_TEXTURE0)
-
-    glDrawArrays(GL_TRIANGLES,0,3)
-
-    if (hovered > 3)
-        activate(self._highlighter)
-        activate(self._idTexture,GL_TEXTURE0)
         glDrawArrays(GL_TRIANGLES,0,3)
-    end
 
-    if self._subvp_open
+        if (hovered > 3)
+            activate(self._highlighter)
+            activate(self._idTexture,GL_TEXTURE0)
+            glDrawArrays(GL_TRIANGLES,0,3)
+        end
+
+        
         glBindFramebuffer(GL_FRAMEBUFFER, 0)
     end
+
     glViewport(0,0,self._w_width, self._w_height)
-    glBindFramebuffer(GL_FRAMEBUFFER, 0)
     activate(self._screen_texture, GL_TEXTURE0)
 
-    glDrawArrays(GL_TRIANGLES,0,3)
     blit_to_screen(self._screen_fbo, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, self._w_width, self._w_height)
     glViewport(0,0,self._width, self._height)
 
@@ -506,7 +499,7 @@ function update!(self::OpenGLData,cam::Camera,scene_change::Bool,hovered::UInt32
     #added_all!(self._renderers)
     scene_change |= update!(self._pipeline_loader)
     #scene_change |= sync_all!(self._renderers)
-    if scene_change
+    if scene_change && self._subvp_open
         render_scene!(self,cam)
     end
 
