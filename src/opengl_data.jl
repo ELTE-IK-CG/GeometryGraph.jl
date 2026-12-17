@@ -63,6 +63,9 @@ mutable struct OpenGLData
     _accumTexture::Texture2D
     _revealTexture::Texture2D
 
+    _screen_texture::Texture2D
+    _screen_fbo::FrameBuffer
+
     _opaqueFBO::FrameBuffer
     _behindOpaqueFBO::FrameBuffer
     _transparentFBO::FrameBuffer
@@ -84,6 +87,9 @@ mutable struct OpenGLData
 
     _width::Int32
     _height::Int32
+    
+    _w_width::Int32
+    _w_height::Int32
 
     _subvp_open::Bool
     _subvp_id::GLuint
@@ -148,6 +154,9 @@ mutable struct OpenGLData
         accum = Texture2D(window.width,window.height,GL_RGBA16F,GL_RGBA,GL_HALF_FLOAT)
         reveal = Texture2D(window.width,window.height,GL_R8,GL_RED,GL_FLOAT)
 
+
+        screen_tex = Texture2D(window.width, window.height, GL_RGB, GL_RGB, GL_FLOAT)
+        screen_fbo = FrameBuffer([(GL_COLOR_ATTACHMENT0, screen_tex)])
         opaqueAttachements = (
             (GL_COLOR_ATTACHMENT0, rgba),
             (GL_COLOR_ATTACHMENT1, id),
@@ -208,10 +217,13 @@ mutable struct OpenGLData
         self = new(window,profiler,passes,cpu_stopwatch,pipeline_loader,renderers,
             transparent_color_combiner,transparent_id_combiner,highlighter,buffer_clear,grid,
             rgba,id,depth_stencil,depth_stencil_behind_opaque,accum,reveal,
+
+            screen_tex, screen_fbo,
+
             opaqueFBO,behindOpaqueFBO,transparentFBO,
             ubo,ubo_aabb,pixel_buffer_dist,pixel_buffer_col,pixel_buffer_id,empty_vao,
             Vec3F(0.73,0.73,0.73),
-            last_vp,max_wg_count,max_shader_storage_block_size, window.width, window.height, false, 0)
+            last_vp,max_wg_count,max_shader_storage_block_size, window.width, window.height, window.width, window.height, false, 0)
 
         return self
     end
@@ -267,7 +279,9 @@ end
 function resize!(self::OpenGLData,window::GLFWData)
     width = Int64(window.width)
     height = Int64(window.height)
-    resize!(self, width, height)
+    self._w_width = width
+    self._w_height = height
+    resize!(self._screen_texture, width, height)
 end
 
 function readID(self::OpenGLData,x,y,width,height)::UInt32
@@ -434,14 +448,16 @@ function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
     h = GLint(self._height)
     blit_to_screen(self._opaqueFBO, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, w, h, self._subvp_open ? self._subvp_id : GLuint(0))
 
+    if self._subvp_open
+        glBindFramebuffer(GL_FRAMEBUFFER, self._subvp_id)
+    end
+
 
     activate(self._empty_VAO)
 
     activate(self._grid)
 
     activate(self._depthstencilTexture,GL_TEXTURE0)
-
-    
 
     glDrawArrays(GL_TRIANGLES,0,3)
 
@@ -452,21 +468,15 @@ function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
     end
 
     if self._subvp_open
-        glBindFramebuffer(GL_FRAMEBUFFER, self._subvp_id)
-        activate(self._empty_VAO)
-
-        activate(self._grid)
-
-        activate(self._depthstencilTexture,GL_TEXTURE0)
-        glDrawArrays(GL_TRIANGLES,0,3)
-
-        if (hovered > 3)
-            activate(self._highlighter)
-            activate(self._idTexture,GL_TEXTURE0)
-            glDrawArrays(GL_TRIANGLES,0,3)
-        end
         glBindFramebuffer(GL_FRAMEBUFFER, 0)
     end
+    glViewport(0,0,self._w_width, self._w_height)
+    glBindFramebuffer(GL_FRAMEBUFFER, 0)
+    activate(self._screen_texture, GL_TEXTURE0)
+
+    glDrawArrays(GL_TRIANGLES,0,3)
+    blit_to_screen(self._screen_fbo, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, self._w_width, self._w_height)
+    glViewport(0,0,self._width, self._height)
 
     glEnable(GL_DEPTH_TEST)
 end
@@ -580,6 +590,7 @@ function destroy!(self::OpenGLData)
     destroy!(self._revealTexture)
     destroy!(self._depthstencilTexture)
     destroy!(self._behindOpaqueDepthstencilTexture)
+    destroy!(self._screen_texture)
 end
 
 # queries max workgroup count dimensions + max shader storage block size

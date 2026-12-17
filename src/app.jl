@@ -93,7 +93,7 @@ end
 
 function resize!(self::App, width::Cint, height::Cint)::Bool
     resize!(self._glfw, width, height)
-    #resize!(self._opengl, self._glfw)
+    resize!(self._opengl, self._glfw)
     
     
     return false
