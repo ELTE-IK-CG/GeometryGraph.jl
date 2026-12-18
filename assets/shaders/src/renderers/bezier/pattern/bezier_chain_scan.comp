@@ -1,0 +1,64 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : require
+#include "../../../common_data.glsl"
+#include "../bezier_common.glsl"
+
+layout(local_size_x = 1024, local_size_y = 1, local_size_z = 1) in;
+
+restrict readonly  layout(std430, binding = 2) buffer StyleBuffer       { uint styles[]; };
+restrict readonly  layout(std430, binding = 4) buffer CurveLengthBuffer { float curve_lengths[]; };
+restrict writeonly layout(std430, binding = 5) buffer ChainOffsetBuffer { float chain_offsets[]; };
+
+layout(location = 0) uniform uint curve_count;
+
+shared float values[1024];
+shared uint starts[1024]; // after the scan: whether a chain starts between the block's first entry and this one
+shared float carry;
+
+void sync() {
+    memoryBarrierShared();
+    barrier();
+}
+
+void main() {
+    const uint i = gl_LocalInvocationID.x;
+    const uint block_size = gl_WorkGroupSize.x;
+
+    if (i == 0u) carry = 0.0;
+    sync();
+
+    for (uint base = 0u; base < curve_count; base += block_size) {
+        const uint index = base + i;
+        const bool valid = index < curve_count;
+        const float own = valid ? curve_lengths[index] : 0.0;
+
+        values[i] = own;
+        starts[i] = (valid && (styles[index] & BEZIER_JOINED_PREV) == 0u) ? 1u : 0u;
+        sync();
+
+        // Inclusive segmented Hillis-Steele scan: an entry stops adding once a chain start is behind it.
+        for (uint offset = 1u; offset < block_size; offset <<= 1u) {
+            float left_value = 0.0;
+            uint left_start = 0u;
+            if (i >= offset) {
+                left_value = values[i - offset];
+                left_start = starts[i - offset];
+            }
+            sync();
+            if (i >= offset && starts[i] == 0u) {
+                values[i] += left_value;
+                starts[i] = left_start;
+            }
+            sync();
+        }
+
+        const float inclusive = values[i];
+        const bool started = starts[i] != 0u;
+        if (valid) chain_offsets[index] = inclusive - own + (started ? 0.0 : carry);
+        sync();
+
+        // Every invocation has read carry above, so the last one may move it on to the next block.
+        if (i == block_size - 1u) carry = inclusive + (started ? 0.0 : carry);
+        sync();
+    }
+}
