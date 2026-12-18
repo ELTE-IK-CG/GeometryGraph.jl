@@ -1,15 +1,10 @@
 using StaticArrays, ModernGL, Scratch, Serialization
 using glslang_jll: glslangValidator
 
-function create_shader_folder()
-    scratch = @get_scratch!("shaders")
-    return scratch
-end
-
 const _shader_src_folder::String = pkgdir(@__MODULE__, "assets", "shaders", "src")
-const _shader_folder::String = create_shader_folder()
-const _shader_glsl_folder::String = joinpath(_shader_folder, "glsl")
-const _shader_spirv_folder::String = joinpath(_shader_folder, "spirv")
+_shader_folder()::String = @get_scratch!("shaders")
+const _shader_glsl_folder::String = joinpath(_shader_folder(), "glsl")
+const _shader_spirv_folder::String = joinpath(_shader_folder(), "spirv")
 
 _glsl_output_file(src_path::String)::String = joinpath(_shader_glsl_folder, relpath(src_path, _shader_src_folder))
 _spirv_output_file(src_path::String)::String = joinpath(_shader_spirv_folder, "$(relpath(src_path, _shader_src_folder)).spv")
@@ -233,7 +228,9 @@ end
 function _shader(source::ShaderData, binary::Vector{UInt8}, as_spirv::Bool)::GLuint
     shader::GLuint = glCreateShader(source.stage)
     if as_spirv
-        glShaderBinary(1, [shader], 0x9551, binary, length(binary))
+        GC.@preserve binary begin
+            glShaderBinary(1, [shader], 0x9551, binary, length(binary))
+        end
         if isnothing(source.spec_index) || isnothing(source.spec_value)
             glSpecializeShader(shader, "main", 0, C_NULL, C_NULL)
         else
@@ -331,10 +328,10 @@ function _compile(loader::PipelineLoader, index)::Nothing
         push!(binaries, isfile(source.spirv_path) ? read(source.spirv_path) : UInt8[])
     end
 
-    as_spirv::Bool = if haskey(ENV, "USE_SPIRV") && ENV["USE_SPIRV"] == "true"
-        all(binary -> !isempty(binary) && can_use_spirv(binary, loader.spirv_extensions), binaries)
-    else
+    as_spirv::Bool = if haskey(ENV, "FORCE_GLSL") && ENV["FORCE_GLSL"] == "true"
         false
+    else
+        all(binary -> !isempty(binary) && can_use_spirv(binary, loader.spirv_extensions), binaries)
     end
 
     shaders = Vector{GLuint}()
@@ -532,7 +529,7 @@ function _compile_shaders()::Bool
     end
 
     if recompile
-        for item in readdir(_shader_folder, join=true)
+        for item in readdir(_shader_folder(), join=true)
             rm(item, recursive=true, force=true)
         end
         mkpath(_shader_glsl_folder)
@@ -575,13 +572,13 @@ function auto_compile_shaders(auto_compile::Bool)::Nothing
     ENV["AUTO_COMPILE_SHADER"] = auto_compile ? "true" : "false"
     return nothing
 end
-function use_spirv(use_spv::Bool)::Nothing
-    ENV["USE_SPIRV"] = use_spv ? "true" : "false"
+function force_glsl(force_glsl::Bool)::Nothing
+    ENV["FORCE_GLSL"] = force_glsl ? "true" : "false"
     return nothing
 end
 
 function recompile_shaders(loader::PipelineLoader)::Nothing
-    for item in readdir(_shader_folder, join=true)
+    for item in readdir(_shader_folder(), join=true)
         rm(item, recursive=true, force=true)
     end
     compile_shaders(loader)
@@ -591,4 +588,4 @@ function recompile_shaders(loader::PipelineLoader)::Nothing
     return nothing
 end
 
-export auto_compile_shaders, use_spirv
+export auto_compile_shaders, force_glsl
