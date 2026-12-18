@@ -89,6 +89,9 @@ end
 function renderContent(self::MainWindow, app::AppDNA)
     subvp_resize = false
     rect = CImGui.GetContentRegionAvail()
+    if rect.x <= 10 || rect.y <= 10
+        return
+    end
     rect = Vec2T{Float32}(min(rect.x, Float32(app._glfw.width)), min(rect.y, Float32(app._glfw.height)))
     if self.window_size != rect
         self.window_size = rect
