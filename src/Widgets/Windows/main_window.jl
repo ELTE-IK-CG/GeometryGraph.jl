@@ -34,7 +34,6 @@ function render(self::MainWindow, app::AppDNA)
         end
         self.last_open =true
         
-        
         isVisible_Ref = Ref(isVisible(self))
 
         CImGui.Begin(getWindowName(self),isVisible_Ref, CImGui.ImGuiWindowFlags_NoScrollbar | CImGui.ImGuiWindowFlags_NoBringToFrontOnFocus)
@@ -48,9 +47,6 @@ function render(self::MainWindow, app::AppDNA)
         self.last_open = false
         app._inputs.subvp_capture = false
         app._opengl._subvp_open = false
-        resize!(app._opengl, Int(app._glfw.width), Int(app._glfw.height))
-        app._cam.aspect = app._glfw.width / app._glfw.height
-        calculate_matrices!(app._cam)
         self.coord_widget._anchor = Vec2F(0,1)
         resize!(self.coord_widget, Int(app._glfw.s_width), Int(app._glfw.s_height))
         _updateScene!(app)
@@ -100,12 +96,8 @@ function renderContent(self::MainWindow, app::AppDNA)
         resize!(app._opengl, Int(rect.x), Int(rect.y))
         app._cam.aspect = rect.x / rect.y
         calculate_matrices!(app._cam)
-        #calculate_projection_matrix!(app._cam)
         subvp_resize = true
     end
-
-    screen_size = Vec2T{Int32}(Int32(rect.x), Int32(rect.y))
-    #blit_to_subvp(app._opengl, self.pixel_buf, screen_size)
 
     if !subvp_resize
         CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
