@@ -35,10 +35,10 @@ activate(self::FrameBuffer)::Nothing = glBindFramebuffer(GL_FRAMEBUFFER, self._i
 disable(self::FrameBuffer) = glBindFramebuffer(GL_FRAMEBUFFER, 0)
 destroy!(self::FrameBuffer) =  glDeleteRenderbuffers(1,[self._id])
 
-function blit_to_screen(framebuffer::FrameBuffer, attachment::GLuint, mask::GLuint, width::GLint, height::GLint)::Nothing
+function blit_to_screen(framebuffer::FrameBuffer, attachment::GLuint, mask::GLuint, width::GLint, height::GLint, to::GLuint = GLuint(0))::Nothing
     glNamedFramebufferReadBuffer(framebuffer._id, attachment)
     glBlitNamedFramebuffer(
-        framebuffer._id, 0,
+        framebuffer._id, to,
         0, 0, width, height,
         0, 0, width, height,
         mask, GL_NEAREST
