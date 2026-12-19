@@ -12,10 +12,11 @@ mutable struct MainWindow <: WindowDNA
     mouse_middle::Bool
     last_focused::Bool
     coord_widget::ImGuiWidgetDNA
+    resizing::Bool
     function MainWindow(app::AppDNA, coord_widget::ImGuiWidgetDNA)
         tex = Texture2D(app._glfw.width, app._glfw.height, GL_RGB, GL_RGB, GL_FLOAT)
         fb = FrameBuffer([(GL_COLOR_ATTACHMENT0, tex)])
-        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, tex, fb, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, false, false, coord_widget)
+        self = new(Window(),Vec2F(0,0),CImGui.ImVec2(0,0), false, tex, fb, CImGui.ImVec2(0,0), CImGui.ImVec2(0,0), false, false, false, false, coord_widget, false)
         app._opengl._subvp_id = fb._id
         return self
     end
@@ -92,18 +93,26 @@ function renderContent(self::MainWindow, app::AppDNA)
     if self.window_size != rect
         self.window_size = rect
         app._subvp_dimensions = rect
+        subvp_resize = true
+        app._opengl._subvp_open = false
+        self.resizing = true
+    end
+
+    if self.resizing && !subvp_resize
+        app._opengl._subvp_open = true
         resize!(self.tex, Int(rect.x), Int(rect.y))
         resize!(app._opengl, Int(rect.x), Int(rect.y))
         app._cam.aspect = rect.x / rect.y
         calculate_matrices!(app._cam)
-        subvp_resize = true
+        self.resizing = false
+        clear_after_screenshot(app._opengl, app._cam, app._hovered) # rerender at correct size
     end
 
-    if !subvp_resize
+    #if !subvp_resize
         CImGui.PushStyleVar(CImGui.ImGuiStyleVar_FramePadding, (0.0,0.0))
         CImGui.ImageButton("screen",CImGui.ImTextureRef(UInt64(self.tex._id)), (rect.x, rect.y), CImGui.ImVec2(0,1), CImGui.ImVec2(1,0))
         CImGui.PopStyleVar()
-    end
+    #end
 
     abs_mouse = CImGui.GetMousePos()
     abs_window = CImGui.GetItemRectMin()
