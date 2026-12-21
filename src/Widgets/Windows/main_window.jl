@@ -35,15 +35,17 @@ function render(self::MainWindow, app::AppDNA)
         end
         self.last_open =true
         
-        isVisible_Ref = Ref(isVisible(self))
+        if !isVisible(self)
+            toggle!(self)
+        end
 
-        CImGui.Begin(getWindowName(self),isVisible_Ref, CImGui.ImGuiWindowFlags_NoScrollbar | CImGui.ImGuiWindowFlags_NoBringToFrontOnFocus)
+        CImGui.Begin(getWindowName(self),C_NULL, CImGui.ImGuiWindowFlags_NoScrollbar | CImGui.ImGuiWindowFlags_NoBringToFrontOnFocus | CImGui.ImGuiWindowFlags_NoCollapse)
 
         renderContent(self, app)
 
         CImGui.End()
 
-        setVisible(self,isVisible_Ref[])
+        setVisible(self,true)
     elseif self.last_open
         self.last_open = false
         app._inputs.subvp_capture = false
