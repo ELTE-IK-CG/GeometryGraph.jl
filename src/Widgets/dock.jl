@@ -38,6 +38,9 @@ function render(self::Dock, app::AppDNA)
             swap = -1
             for i in sortperm(self._windows)
                 w = self._windows[i]
+                if getWindowName(w) == Subviewport
+                    continue
+                end
                 if CImGui.MenuItem(getWindowName(w), C_NULL, isVisible(w))
                     toggle!(w)
                     if isVisible(w)
