@@ -86,7 +86,7 @@ mutable struct OpenGLData
     _height::Int32
 
     _subvp_open::Bool
-
+    _subvp_id::GLuint
     function OpenGLData(window::GLFWData,asset_watcher::Union{Nothing,AssetWatcher})
         c_debug_callback = @cfunction(debug_callback, Nothing, 
                                  (GLenum, GLenum, GLuint, GLenum, GLsizei, Ptr{GLchar}, Ptr{Cvoid}))
@@ -211,7 +211,7 @@ mutable struct OpenGLData
             opaqueFBO,behindOpaqueFBO,transparentFBO,
             ubo,ubo_aabb,pixel_buffer_dist,pixel_buffer_col,pixel_buffer_id,empty_vao,
             Vec3F(0.73,0.73,0.73),
-            last_vp,max_wg_count,max_shader_storage_block_size, window.width, window.height, false)
+            last_vp,max_wg_count,max_shader_storage_block_size, window.width, window.height, false, 0)
 
         return self
     end
@@ -265,9 +265,7 @@ function resize!(self::OpenGLData, width::Int64, height::Int64)
 end
 
 function resize!(self::OpenGLData,window::GLFWData)
-    width = Int64(window.width)
-    height = Int64(window.height)
-    resize!(self, width, height)
+
 end
 
 function readID(self::OpenGLData,x,y,width,height)::UInt32
@@ -419,29 +417,36 @@ end
 
 function blit_scene!(self::OpenGLData,cam::Camera,hovered::UInt32)
     glDisable(GL_DEPTH_TEST)
+
     glBindFramebuffer(GL_FRAMEBUFFER, 0)
-    glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
     
-    
-    glEnable(GL_BLEND)
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+    if self._subvp_open
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
-    w = GLint(self._width)
-    h = GLint(self._height)
-    blit_to_screen(self._opaqueFBO, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, w, h)
+        w = GLint(self._width)
+        h = GLint(self._height)
+        blit_to_screen(self._opaqueFBO, GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, w, h, self._subvp_id)
 
+        glBindFramebuffer(GL_FRAMEBUFFER, self._subvp_id)
+        
+        activate(self._empty_VAO)
 
-    activate(self._empty_VAO)
+        activate(self._grid)
 
-    activate(self._grid)
+        activate(self._depthstencilTexture,GL_TEXTURE0)
 
-    activate(self._depthstencilTexture,GL_TEXTURE0)
-    glDrawArrays(GL_TRIANGLES,0,3)
-
-    if (hovered > 3)
-        activate(self._highlighter)
-        activate(self._idTexture,GL_TEXTURE0)
         glDrawArrays(GL_TRIANGLES,0,3)
+
+        if (hovered > 3)
+            activate(self._highlighter)
+            activate(self._idTexture,GL_TEXTURE0)
+            glDrawArrays(GL_TRIANGLES,0,3)
+        end
+
+        
+        glBindFramebuffer(GL_FRAMEBUFFER, 0)
     end
 
     glEnable(GL_DEPTH_TEST)
@@ -472,7 +477,7 @@ function update!(self::OpenGLData,cam::Camera,scene_change::Bool,hovered::UInt32
     #added_all!(self._renderers)
     scene_change |= update!(self._pipeline_loader)
     #scene_change |= sync_all!(self._renderers)
-    if scene_change
+    if scene_change && self._subvp_open
         render_scene!(self,cam)
     end
 
@@ -524,15 +529,15 @@ function clear_after_screenshot(self::OpenGLData, cam::Camera, hovered::UInt32)
     blit_scene!(self, cam, hovered)
 end
 
-function blit_to_subvp(self::OpenGLData, subvp_fbo::FrameBuffer, size::Vec2T{Int32})
+function blit_to_subvp(self::OpenGLData, subvp_fbo::GLuint)
     glBindFramebuffer(GL_READ_FRAMEBUFFER, 0)
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, subvp_fbo._id)
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, subvp_fbo)
     glBlitNamedFramebuffer(
-        0, subvp_fbo._id,
-        self._width - size.x, self._height - size.y,
+        0, subvp_fbo,
+        0, 0,
         self._width, self._height,
         0, 0,
-        size.x, size.y,
+        self._width, self._height,
         GL_COLOR_BUFFER_BIT, GL_NEAREST
         )
     glBindFramebuffer(GL_FRAMEBUFFER, 0)
