@@ -45,7 +45,7 @@ function render(self::MainWindow, app::AppDNA)
 
         CImGui.End()
 
-        setVisible(self,isVisible_Ref[])
+        setVisible(self,true)
     elseif self.last_open
         self.last_open = false
         app._inputs.subvp_capture = false
