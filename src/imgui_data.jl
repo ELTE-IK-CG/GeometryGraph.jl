@@ -64,9 +64,10 @@ function render!(self::ImGuiData,app::AppDNA)
     CImGui.ImGui_ImplOpenGL3_NewFrame()
     CImGui.ImGui_ImplGlfw_NewFrame()
     CImGui.NewFrame()
-    CImGui.DockSpaceOverViewport(0, CImGui.GetMainViewport(), CImGui.ImGuiDockNodeFlags_PassthruCentralNode)
     scale = unsafe_load(CImGui.GetStyle().FontScaleMain) * unsafe_load(CImGui.GetStyle().FontScaleDpi)
+
     render(self._dock, app)
+ 
     for widget in self._widgets
         render(widget,app, scale)
     end

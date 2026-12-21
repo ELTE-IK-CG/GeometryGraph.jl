@@ -13,6 +13,13 @@ end
 
 function render(self::Dock, app::AppDNA)
 
+    id = CImGui.GetID("Main Dock")
+    
+    if !self._init && !isfile(@get_scratch!(self._scratch_path)*"/"*self._toml_file)
+        default_layout(self, id)
+    end
+    CImGui.DockSpaceOverViewport(id, CImGui.GetMainViewport(), CImGui.ImGuiDockNodeFlags_PassthruCentralNode)
+
     if CImGui.BeginMainMenuBar()
         if CImGui.BeginMenu("Options")
             if CImGui.MenuItem("Preferences")
@@ -86,7 +93,7 @@ function load_dock_state(self::Dock)
                 if haskey(names, k)
                     if o && !isVisible(names[k])
                         toggle!(names[k])
-                    elseif isVisible(names[k])
+                    elseif !o && isVisible(names[k])
                         toggle!(names[k])
                     end
                 end
@@ -97,6 +104,37 @@ function load_dock_state(self::Dock)
         save_dock_state(self)
     end
 end
+
+function default_layout(self::Dock, id)
+    vp = CImGui.GetMainViewport()
+    
+    CImGui.DockBuilderRemoveNode(id)
+    CImGui.DockBuilderAddNode(id, Int64(CImGui.ImGuiDockNodeFlags_DockSpace))
+    CImGui.DockBuilderSetNodeSize(id, unsafe_load(vp.Size))
+
+    right::CImGui.ImGuiID = CImGui.DockBuilderSplitNode(id, CImGui.ImGuiDir_Right, 0.2, C_NULL, C_NULL)
+    subvp::CImGui.ImGuiID = right - 1 # LEFT of right
+    
+    elem::CImGui.ImGuiID = CImGui.DockBuilderSplitNode(right, CImGui.ImGuiDir_Up, 0.5, C_NULL, C_NULL)
+    insp::CImGui.ImGuiID = elem + 1 # BELOW elem
+
+    CImGui.DockBuilderDockWindow("Subviewport", subvp)
+    CImGui.DockBuilderDockWindow("Scene Elements", elem)
+    CImGui.DockBuilderDockWindow("Inspector", insp)
+    CImGui.DockBuilderFinish(id)
+    
+    for w in self._windows
+        if (getWindowName(w) in ("Subviewport", "Node Properties"))
+            if !isVisible(w)
+                toggle!(w)
+            end
+        elseif isVisible(w)
+            toggle!(w)
+        end
+    end
+    save_dock_state(self)
+end
+
 function add!(self::Dock,window::WindowDNA)
     push!(self._windows,window)
 end
