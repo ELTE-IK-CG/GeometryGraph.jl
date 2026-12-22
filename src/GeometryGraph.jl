@@ -52,6 +52,8 @@ end
 
 include("Generated/LibAssimp.jl")
 
+
+include("color.jl")
 include("Helpers/imgui_helpers.jl")
 include("Helpers/scene.jl")
 include("Helpers/infer.jl")

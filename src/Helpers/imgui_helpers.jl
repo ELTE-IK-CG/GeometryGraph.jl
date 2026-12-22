@@ -117,8 +117,7 @@ end
 function color_edit3(label::String,color::Integer)::UInt32
     c4 = unpack_color(UInt32(color))
     col = @MVector[Float32(c4[1]), Float32(c4[2]), Float32(c4[3])]
-    flags = CImGui.ImGuiColorEditFlags_NoInputs |
-            CImGui.ImGuiColorEditFlags_NoLabel
+    flags = CImGui.ImGuiColorEditFlags_NoInputs
     CImGui.ColorEdit3(label, col, flags)
     return get_color((col[1],col[2],col[3]))
 end
@@ -127,11 +126,23 @@ function color_edit4(label::String,color::Integer)::UInt32
     c4 = unpack_color(UInt32(color))
     col = @MVector[Float32(c4[1]), Float32(c4[2]), Float32(c4[3]), Float32(c4[4])]
     flags = CImGui.ImGuiColorEditFlags_NoInputs |
-        CImGui.ImGuiColorEditFlags_AlphaBar     |
-        CImGui.ImGuiColorEditFlags_NoLabel
+        CImGui.ImGuiColorEditFlags_AlphaBar
     CImGui.ColorEdit4(label, col, flags)
     return get_color((col[1], col[2], col[3], col[4]))
 end
+
+function color_edit3(label::String, color::Color)::Color
+    c = convert(UInt32, color)
+    c = color_edit3(label, c)
+    return Color(c)
+end
+
+function color_edit3(label::String, color::ColorAlpha)::ColorAlpha
+    c = convert(UInt32, color)
+    c = color_edit4(label, c)
+    return ColorAlpha(c)
+end
+
 
 function input_bitflags(label::String, value::Integer, used_bits::Unsigned=ndigits(typemax(typeof(value)), 2))
     bits_left = Int(used_bits)
@@ -316,6 +327,10 @@ input_property(label::String, value::Vector, property_hint::PropertyHintEnum) = 
 input_property(label::String, value::Vector, property_hint::PropertyHintText) = input_property_vec(label, value, property_hint)
 input_property(label::String, value::Vector, property_hint::PropertyHintTextMultiline) = input_property_vec(label, value, property_hint)
 input_property(label::String, value::Vector, property_hint::PropertyHintNoEdit) = input_property_vec(label, value, property_hint)
+
+input_property(label::String, value::Color, paroperty_hint::PropertyHint) = color_edit3(label, value)
+input_property(label::String, value::ColorAlpha, paroperty_hint::PropertyHint) = color_edit4(label, value)
+
 
 function input_property_vec(label::String, value::Vector, property_hint::Union{PropertyHint, Nothing} = nothing)::Vector
         if length(value) == 1
